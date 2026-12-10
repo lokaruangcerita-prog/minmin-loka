@@ -106,7 +106,7 @@ function syncToGoogleSheet(folder, state) {
       m.status || "",
       m.categoryKey || "",
       m.license || "",
-      m.wa || "",
+      "'" + (m.wa || ""),
       m.bank || "",
       "'" + (m.accNumber || m.accountNumber || ""),
       m.accName || m.accountName || "",

@@ -104,11 +104,17 @@ export async function syncWithCloud(mode = 'push', onStatusChange, onToast) {
       throw new Error(data.message || 'Gagal membaca data cloud.');
     }
 
-    // Mode push
+    // Mode push (pastikan accNumber & accName selalu terisi agar terbaca di Google Sheet)
+    const normalizedPartners = partners.map((p) => ({
+      ...p,
+      accNumber: p.accNumber || p.accountNumber || '',
+      accName: p.accName || p.accountName || '',
+    }));
+
     const payload = {
       action: 'push',
       state: {
-        partners,
+        partners: normalizedPartners,
         sessions,
         lastUpdated: new Date().toISOString(),
       },

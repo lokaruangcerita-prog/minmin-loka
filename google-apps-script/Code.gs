@@ -8,7 +8,7 @@
  * 3. Deploy -> New Deployment -> Web App
  *    - Execute as: Me
  *    - Who has access: Anyone
- * 4. Salin URL Web App ke menu "Sheet & Drive" di aplikasi atau ke Vercel Env (GAS_WEBHOOK_URL)
+ * 4. Salin URL Web App ke menu "Sheet & Drive" di aplikasi atau ke Netlify Env (GAS_WEBHOOK_URL)
  */
 
 var FOLDER_NAME = "LOKA_Admin_Command_Center_PT_Antik_Jaya_Putra";

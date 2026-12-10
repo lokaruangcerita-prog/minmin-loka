@@ -6,6 +6,7 @@
 # Dependencies & Build
 node_modules/
 .vercel/
+.netlify/
 
 # File backup & arsip lokal
 Backup_*.json

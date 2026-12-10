@@ -394,103 +394,113 @@ function downloadSlipPdf() {
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = 210;
-  const margin = 16;
+  const margin = 18;
   const contentW = pageW - margin * 2;
-  let y = 16;
+  let y = 18;
 
-  // Header Perusahaan (PT Antik Jaya Putra)
-  doc.setFillColor(10, 34, 89);
-  doc.rect(margin, y, 12, 12, 'F');
-  doc.setTextColor(255, 255, 255);
+  // Kop Surat Sederhana (gaya dokumen Word)
+  doc.setTextColor(0, 0, 0);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.text('L', margin + 4.3, y + 8);
+  doc.setFontSize(14);
+  doc.text('PT ANTIK JAYA PUTRA', pageW / 2, y, { align: 'center' });
 
-  doc.setTextColor(10, 34, 89);
-  doc.setFontSize(15);
-  doc.text('PT ANTIK JAYA PUTRA', margin + 16, y + 5.5);
+  y += 5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text('LOKA — Ruang untuk Didengar  |  Divisi Keuangan & Operasional', pageW / 2, y, { align: 'center' });
+
+  y += 4;
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.6);
+  doc.line(margin, y, pageW - margin, y);
+  doc.setLineWidth(0.2);
+  doc.line(margin, y + 1.2, pageW - margin, y + 1.2);
+
+  // Judul Slip
+  y += 8;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11.5);
+  doc.text('SLIP INSENTIF MITRA', pageW / 2, y, { align: 'center' });
+  y += 4.5;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
-  doc.setTextColor(71, 85, 105);
-  doc.text('LOKA — Ruang untuk Didengar  |  Divisi Keuangan & Operasional', margin + 16, y + 10.5);
+  doc.text(`Nomor: ${slipNo}`, pageW / 2, y, { align: 'center' });
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(10, 34, 89);
-  doc.text('SLIP INSENTIF MITRA', pageW - margin, y + 5.5, { align: 'right' });
+  // Informasi Mitra (2 kolom rapi tanpa tabrakan)
+  y += 8;
+  doc.setFontSize(9);
+  const leftLabelX = margin;
+  const leftValX = margin + 28;
+  const rightLabelX = margin + 96;
+  const rightValX = margin + 122;
+
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`No: ${slipNo}`, pageW - margin, y + 10.5, { align: 'right' });
-
-  y += 16;
-  doc.setDrawColor(10, 34, 89);
-  doc.setLineWidth(0.8);
-  doc.line(margin, y, pageW - margin, y);
-  doc.setDrawColor(246, 157, 38);
-  doc.setLineWidth(0.5);
-  doc.line(margin, y + 1.4, pageW - margin, y + 1.4);
-
-  // Kotak Info Mitra & Rekening
-  y += 7;
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(220, 227, 236);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(margin, y, contentW, 26, 2, 2, 'FD');
-
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Nama Mitra', margin + 4, y + 6.5);
-  doc.text('Kategori', margin + 4, y + 13);
-  doc.text('Tanggal Cetak', margin + 4, y + 19.5);
+  doc.text('Nama Mitra', leftLabelX, y);
+  doc.text('Kategori', leftLabelX, y + 6);
+  doc.text('Tanggal Cetak', leftLabelX, y + 12);
 
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59);
-  doc.text(`: ${p.name}`, margin + 30, y + 6.5);
-  doc.text(`: ${svc.name} (${svc.ratioLabel})`, margin + 30, y + 13);
-  doc.text(`: ${today}`, margin + 30, y + 19.5);
+  doc.text(`: ${p.name}`, leftValX, y, { maxWidth: 64 });
+  doc.text(`: ${svc.shortName} (${svc.ratioLabel})`, leftValX, y + 6, { maxWidth: 64 });
+  doc.text(`: ${today}`, leftValX, y + 12);
 
-  const rightColX = margin + 98;
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Bank', rightColX, y + 6.5);
-  doc.text('No. Rekening', rightColX, y + 13);
-  doc.text('Atas Nama', rightColX, y + 19.5);
+  doc.text('Bank', rightLabelX, y);
+  doc.text('No. Rekening', rightLabelX, y + 6);
+  doc.text('Atas Nama', rightLabelX, y + 12);
 
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59);
-  doc.text(`: ${p.bank || '-'}`, rightColX + 24, y + 6.5);
-  doc.text(`: ${p.accNumber || p.accountNumber || '-'}`, rightColX + 24, y + 13);
-  doc.text(`: ${p.accName || p.accountName || '-'}`, rightColX + 24, y + 19.5);
+  doc.text(`: ${p.bank || '-'}`, rightValX, y, { maxWidth: 52 });
+  doc.text(`: ${p.accNumber || p.accountNumber || '-'}`, rightValX, y + 6, { maxWidth: 52 });
+  doc.text(`: ${p.accName || p.accountName || '-'}`, rightValX, y + 12, { maxWidth: 52 });
 
-  // Tabel Rincian Sesi
-  y += 33;
+  // Tabel Rincian Sesi (gaya tabel Word bergaris penuh)
+  y += 20;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.setTextColor(10, 34, 89);
-  doc.text(`RINCIAN SESI VALID (${valid.length} Sesi)`, margin, y);
+  doc.text(`Rincian Sesi Valid (${valid.length} Sesi)`, margin, y);
 
-  y += 3.5;
-  doc.setFillColor(10, 34, 89);
-  doc.rect(margin, y, contentW, 8, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(8);
-  doc.text('No', margin + 3, y + 5.3);
-  doc.text('Kode', margin + 12, y + 5.3);
-  doc.text('Tanggal', margin + 36, y + 5.3);
-  doc.text('Layanan', margin + 60, y + 5.3);
-  doc.text('Hak Kotor', margin + 115, y + 5.3, { align: 'right' });
-  doc.text('PPh 21', margin + 143, y + 5.3, { align: 'right' });
-  doc.text('Net Mitra', pageW - margin - 3, y + 5.3, { align: 'right' });
+  y += 3;
+  const colWidths = [10, 26, 24, 42, 24, 22, 26]; // total = 174mm (210 - 36)
+  const colX = [margin];
+  for (let i = 0; i < colWidths.length - 1; i++) {
+    colX.push(colX[i] + colWidths[i]);
+  }
+  const rowH = 7.5;
 
-  y += 8;
+  const drawRowBorders = (rowY, h) => {
+    doc.setDrawColor(80, 80, 80);
+    doc.setLineWidth(0.25);
+    doc.rect(margin, rowY, contentW, h);
+    for (let i = 1; i < colX.length; i++) {
+      doc.line(colX[i], rowY, colX[i], rowY + h);
+    }
+  };
+
+  // Header tabel
+  doc.setFillColor(238, 238, 238);
+  doc.rect(margin, y, contentW, rowH, 'F');
+  drawRowBorders(y, rowH);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text('No', colX[0] + 2.5, y + 5);
+  doc.text('Kode', colX[1] + 2, y + 5);
+  doc.text('Tanggal', colX[2] + 2, y + 5);
+  doc.text('Layanan', colX[3] + 2, y + 5);
+  doc.text('Hak Kotor', colX[4] + colWidths[4] - 2, y + 5, { align: 'right' });
+  doc.text('PPh 21', colX[5] + colWidths[5] - 2, y + 5, { align: 'right' });
+  doc.text('Net Mitra', colX[6] + colWidths[6] - 2, y + 5, { align: 'right' });
+
+  y += rowH;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
+  doc.setFontSize(8.5);
 
   if (valid.length === 0) {
-    doc.setTextColor(100, 116, 139);
-    doc.text('Belum ada sesi berstatus valid pada periode ini.', margin + 4, y + 6);
-    y += 10;
+    doc.setDrawColor(80, 80, 80);
+    doc.rect(margin, y, contentW, rowH);
+    doc.text('Belum ada sesi berstatus valid pada periode ini.', margin + 3, y + 5);
+    y += rowH;
   } else {
     valid.forEach((s, idx) => {
       if (y > 245) {
@@ -498,79 +508,66 @@ function downloadSlipPdf() {
         y = 20;
       }
       const c = calculateSessionSplit(s);
-      if (idx % 2 === 1) {
-        doc.setFillColor(248, 250, 252);
-        doc.rect(margin, y, contentW, 7, 'F');
-      }
-      doc.setTextColor(30, 41, 59);
-      doc.text(String(idx + 1), margin + 3, y + 4.8);
-      doc.text(String(s.code || '-'), margin + 12, y + 4.8);
-      doc.text(String(s.date || '-'), margin + 36, y + 4.8);
-      doc.text(String(c.svc.shortName || '-'), margin + 60, y + 4.8);
-      doc.text(formatRupiah(c.grossMitra), margin + 115, y + 4.8, { align: 'right' });
-      doc.text(formatRupiah(c.pph21), margin + 143, y + 4.8, { align: 'right' });
-      doc.setFont('helvetica', 'bold');
-      doc.text(formatRupiah(c.netMitra), pageW - margin - 3, y + 4.8, { align: 'right' });
-      doc.setFont('helvetica', 'normal');
-      y += 7;
+      drawRowBorders(y, rowH);
+      doc.text(String(idx + 1), colX[0] + 2.5, y + 5);
+      doc.text(String(s.code || '-'), colX[1] + 2, y + 5);
+      doc.text(String(s.date || '-'), colX[2] + 2, y + 5);
+      doc.text(String(c.svc.shortName || '-'), colX[3] + 2, y + 5);
+      doc.text(formatRupiah(c.grossMitra), colX[4] + colWidths[4] - 2, y + 5, { align: 'right' });
+      doc.text(formatRupiah(c.pph21), colX[5] + colWidths[5] - 2, y + 5, { align: 'right' });
+      doc.text(formatRupiah(c.netMitra), colX[6] + colWidths[6] - 2, y + 5, { align: 'right' });
+      y += rowH;
     });
   }
 
-  // Ringkasan Penerimaan & Potongan
+  // Ringkasan Penerimaan & Potongan (gaya tabel sederhana)
   y += 6;
-  doc.setDrawColor(220, 227, 236);
-  doc.line(margin, y, pageW - margin, y);
-  y += 6;
-
-  const sumX = margin + 95;
+  const sumX = margin + 92;
+  const sumW = contentW - 92;
   doc.setFontSize(9);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Total Omzet Sesi (GMV)', sumX, y);
-  doc.text(formatRupiah(totalGmv), pageW - margin, y, { align: 'right' });
 
-  y += 6;
-  doc.text('Total Hak Kotor Mitra', sumX, y);
-  doc.text(formatRupiah(totalGross), pageW - margin, y, { align: 'right' });
+  const summaryRows = [
+    ['Total Omzet Sesi (GMV)', formatRupiah(totalGmv), false],
+    ['Total Hak Kotor Mitra', formatRupiah(totalGross), false],
+    ['Potongan PPh 21 (2,5%)', `- ${formatRupiah(totalPph)}`, false],
+    ['TOTAL DITERIMA (NET)', formatRupiah(totalNet), true],
+  ];
 
-  y += 6;
-  doc.text('Potongan PPh 21 (2,5%)', sumX, y);
-  doc.setTextColor(185, 28, 28);
-  doc.text(`- ${formatRupiah(totalPph)}`, pageW - margin, y, { align: 'right' });
-
-  y += 5;
-  doc.setFillColor(10, 34, 89);
-  doc.roundedRect(sumX - 4, y, pageW - margin - sumX + 4, 11, 2, 2, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('TOTAL DITERIMA (NET)', sumX, y + 7.2);
-  doc.setTextColor(246, 157, 38);
-  doc.text(formatRupiah(totalNet), pageW - margin - 3, y + 7.2, { align: 'right' });
+  summaryRows.forEach(([label, val, isTotal]) => {
+    if (isTotal) {
+      doc.setFillColor(238, 238, 238);
+      doc.rect(sumX, y, sumW, 8, 'F');
+    }
+    doc.setDrawColor(80, 80, 80);
+    doc.setLineWidth(isTotal ? 0.4 : 0.2);
+    doc.rect(sumX, y, sumW, isTotal ? 8 : 7);
+    doc.setFont('helvetica', isTotal ? 'bold' : 'normal');
+    doc.text(label, sumX + 3, y + (isTotal ? 5.5 : 4.8));
+    doc.text(val, pageW - margin - 3, y + (isTotal ? 5.5 : 4.8), { align: 'right' });
+    y += isTotal ? 8 : 7;
+  });
 
   // Tanda Tangan & Catatan
-  y += 24;
-  if (y > 260) {
+  y += 16;
+  if (y > 258) {
     doc.addPage();
     y = 25;
   }
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Penerima,', margin + 15, y);
-  doc.text('Disetujui oleh,', pageW - margin - 35, y);
+  doc.setFontSize(9);
+  doc.text('Penerima,', margin + 18, y);
+  doc.text('Disetujui oleh,', pageW - margin - 38, y);
 
-  y += 18;
+  y += 20;
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59);
   doc.text(p.name, margin + 4, y);
-  doc.text('Finance — PT Antik Jaya Putra', pageW - margin - 48, y);
+  doc.text('Finance — PT Antik Jaya Putra', pageW - margin - 50, y);
 
   y += 10;
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
+  doc.setFontSize(8);
   doc.text(
-    'Dokumen ini diterbitkan secara elektronik oleh sistem LOKA Admin Command Center (pencairan rutin setiap hari Jumat).',
+    'Catatan: Pencairan insentif rutin dilakukan setiap hari Jumat. Dokumen ini dibuat otomatis oleh sistem LOKA Admin.',
     margin,
     y
   );

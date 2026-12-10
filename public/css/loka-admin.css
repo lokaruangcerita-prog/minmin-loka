@@ -73,8 +73,8 @@ body {
 }
 
 .loka-sidebar .sidebar-menu .nav-link.active {
-  background-color: var(--loka-amber);
-  color: var(--loka-navy);
+  background-color: var(--loka-amber) !important;
+  color: var(--loka-navy) !important;
   font-weight: 700;
 }
 

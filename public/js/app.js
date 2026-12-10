@@ -27,6 +27,7 @@ import {
 } from './ui.js';
 
 const modals = {};
+let currentSlipPartnerId = '';
 
 function getModal(id) {
   if (!modals[id] && window.bootstrap?.Modal) {
@@ -315,6 +316,7 @@ function handleSessionSubmit(e) {
 function openSlipModal(partnerId) {
   const p = getPartners().find((item) => item.id === partnerId);
   if (!p) return;
+  currentSlipPartnerId = partnerId;
 
   const valid = getSessions().filter((s) => s.mitraId === partnerId && calculateSessionSplit(s).factor > 0);
   let totalNet = 0;
@@ -362,6 +364,220 @@ function openSlipModal(partnerId) {
   const cleanWa = (p.wa || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
   document.getElementById('slipWaSendLink').href = `https://wa.me/${cleanWa || ADMIN_WA}?text=${encodeURIComponent(text)}`;
   getModal('slipModal')?.show();
+}
+
+function downloadSlipPdf() {
+  const p = getPartners().find((item) => item.id === currentSlipPartnerId);
+  if (!p) return;
+  const jsPDF = window.jspdf?.jsPDF;
+  if (!jsPDF) {
+    showToast('Gagal', 'Library PDF belum termuat. Coba refresh halaman.', 'danger');
+    return;
+  }
+
+  const valid = getSessions().filter((s) => s.mitraId === p.id && calculateSessionSplit(s).factor > 0);
+  const svc = SERVICE_CATALOG[p.categoryKey] || SERVICE_CATALOG.temancerita;
+  const today = getTodayIsoDate();
+  const slipNo = `SLIP/LOKA/${today.replace(/-/g, '')}/${p.id.slice(-4)}`;
+
+  let totalGmv = 0;
+  let totalGross = 0;
+  let totalPph = 0;
+  let totalNet = 0;
+  valid.forEach((s) => {
+    const c = calculateSessionSplit(s);
+    totalGmv += c.gmv;
+    totalGross += c.grossMitra;
+    totalPph += c.pph21;
+    totalNet += c.netMitra;
+  });
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW = 210;
+  const margin = 16;
+  const contentW = pageW - margin * 2;
+  let y = 16;
+
+  // Header Perusahaan (PT Antik Jaya Putra)
+  doc.setFillColor(10, 34, 89);
+  doc.rect(margin, y, 12, 12, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text('L', margin + 4.3, y + 8);
+
+  doc.setTextColor(10, 34, 89);
+  doc.setFontSize(15);
+  doc.text('PT ANTIK JAYA PUTRA', margin + 16, y + 5.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(71, 85, 105);
+  doc.text('LOKA — Ruang untuk Didengar  |  Divisi Keuangan & Operasional', margin + 16, y + 10.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(10, 34, 89);
+  doc.text('SLIP INSENTIF MITRA', pageW - margin, y + 5.5, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`No: ${slipNo}`, pageW - margin, y + 10.5, { align: 'right' });
+
+  y += 16;
+  doc.setDrawColor(10, 34, 89);
+  doc.setLineWidth(0.8);
+  doc.line(margin, y, pageW - margin, y);
+  doc.setDrawColor(246, 157, 38);
+  doc.setLineWidth(0.5);
+  doc.line(margin, y + 1.4, pageW - margin, y + 1.4);
+
+  // Kotak Info Mitra & Rekening
+  y += 7;
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(220, 227, 236);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(margin, y, contentW, 26, 2, 2, 'FD');
+
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Nama Mitra', margin + 4, y + 6.5);
+  doc.text('Kategori', margin + 4, y + 13);
+  doc.text('Tanggal Cetak', margin + 4, y + 19.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(30, 41, 59);
+  doc.text(`: ${p.name}`, margin + 30, y + 6.5);
+  doc.text(`: ${svc.name} (${svc.ratioLabel})`, margin + 30, y + 13);
+  doc.text(`: ${today}`, margin + 30, y + 19.5);
+
+  const rightColX = margin + 98;
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(71, 85, 105);
+  doc.text('Bank', rightColX, y + 6.5);
+  doc.text('No. Rekening', rightColX, y + 13);
+  doc.text('Atas Nama', rightColX, y + 19.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(30, 41, 59);
+  doc.text(`: ${p.bank || '-'}`, rightColX + 24, y + 6.5);
+  doc.text(`: ${p.accNumber || p.accountNumber || '-'}`, rightColX + 24, y + 13);
+  doc.text(`: ${p.accName || p.accountName || '-'}`, rightColX + 24, y + 19.5);
+
+  // Tabel Rincian Sesi
+  y += 33;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(10, 34, 89);
+  doc.text(`RINCIAN SESI VALID (${valid.length} Sesi)`, margin, y);
+
+  y += 3.5;
+  doc.setFillColor(10, 34, 89);
+  doc.rect(margin, y, contentW, 8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(8);
+  doc.text('No', margin + 3, y + 5.3);
+  doc.text('Kode', margin + 12, y + 5.3);
+  doc.text('Tanggal', margin + 36, y + 5.3);
+  doc.text('Layanan', margin + 60, y + 5.3);
+  doc.text('Hak Kotor', margin + 115, y + 5.3, { align: 'right' });
+  doc.text('PPh 21', margin + 143, y + 5.3, { align: 'right' });
+  doc.text('Net Mitra', pageW - margin - 3, y + 5.3, { align: 'right' });
+
+  y += 8;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+
+  if (valid.length === 0) {
+    doc.setTextColor(100, 116, 139);
+    doc.text('Belum ada sesi berstatus valid pada periode ini.', margin + 4, y + 6);
+    y += 10;
+  } else {
+    valid.forEach((s, idx) => {
+      if (y > 245) {
+        doc.addPage();
+        y = 20;
+      }
+      const c = calculateSessionSplit(s);
+      if (idx % 2 === 1) {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(margin, y, contentW, 7, 'F');
+      }
+      doc.setTextColor(30, 41, 59);
+      doc.text(String(idx + 1), margin + 3, y + 4.8);
+      doc.text(String(s.code || '-'), margin + 12, y + 4.8);
+      doc.text(String(s.date || '-'), margin + 36, y + 4.8);
+      doc.text(String(c.svc.shortName || '-'), margin + 60, y + 4.8);
+      doc.text(formatRupiah(c.grossMitra), margin + 115, y + 4.8, { align: 'right' });
+      doc.text(formatRupiah(c.pph21), margin + 143, y + 4.8, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.text(formatRupiah(c.netMitra), pageW - margin - 3, y + 4.8, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      y += 7;
+    });
+  }
+
+  // Ringkasan Penerimaan & Potongan
+  y += 6;
+  doc.setDrawColor(220, 227, 236);
+  doc.line(margin, y, pageW - margin, y);
+  y += 6;
+
+  const sumX = margin + 95;
+  doc.setFontSize(9);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Total Omzet Sesi (GMV)', sumX, y);
+  doc.text(formatRupiah(totalGmv), pageW - margin, y, { align: 'right' });
+
+  y += 6;
+  doc.text('Total Hak Kotor Mitra', sumX, y);
+  doc.text(formatRupiah(totalGross), pageW - margin, y, { align: 'right' });
+
+  y += 6;
+  doc.text('Potongan PPh 21 (2,5%)', sumX, y);
+  doc.setTextColor(185, 28, 28);
+  doc.text(`- ${formatRupiah(totalPph)}`, pageW - margin, y, { align: 'right' });
+
+  y += 5;
+  doc.setFillColor(10, 34, 89);
+  doc.roundedRect(sumX - 4, y, pageW - margin - sumX + 4, 11, 2, 2, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('TOTAL DITERIMA (NET)', sumX, y + 7.2);
+  doc.setTextColor(246, 157, 38);
+  doc.text(formatRupiah(totalNet), pageW - margin - 3, y + 7.2, { align: 'right' });
+
+  // Tanda Tangan & Catatan
+  y += 24;
+  if (y > 260) {
+    doc.addPage();
+    y = 25;
+  }
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Penerima,', margin + 15, y);
+  doc.text('Disetujui oleh,', pageW - margin - 35, y);
+
+  y += 18;
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(30, 41, 59);
+  doc.text(p.name, margin + 4, y);
+  doc.text('Finance — PT Antik Jaya Putra', pageW - margin - 48, y);
+
+  y += 10;
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    'Dokumen ini diterbitkan secara elektronik oleh sistem LOKA Admin Command Center (pencairan rutin setiap hari Jumat).',
+    margin,
+    y
+  );
+
+  const safeName = (p.name || 'Mitra').replace(/[^a-zA-Z0-9_-]+/g, '_');
+  doc.save(`Slip_Insentif_LOKA_${safeName}_${today}.pdf`);
+  showToast('PDF Diunduh', `Slip resmi ${p.name} berhasil disimpan.`, 'success');
 }
 
 function openConfirmDialog(title, message, onConfirm) {
@@ -438,6 +654,7 @@ function bindEvents() {
   });
 
   // Slip & CSV
+  document.getElementById('btnDownloadSlipPdf')?.addEventListener('click', downloadSlipPdf);
   document.getElementById('btnCopySlip')?.addEventListener('click', () => {
     navigator.clipboard?.writeText(getSlipTextCache());
     showToast('Disalin', 'Slip insentif disalin ke clipboard.', 'success');

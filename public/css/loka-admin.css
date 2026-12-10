@@ -186,6 +186,16 @@ body {
   border-color: rgba(34, 197, 94, 0.3);
 }
 
+/* Modal scroll halus di Windows & HP */
+.modal-dialog-scrollable {
+  max-height: calc(100dvh - 1.5rem);
+}
+
+.modal-dialog-scrollable .modal-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 /* Fokus aksesibilitas keyboard */
 :focus-visible {
   outline: 2px solid var(--loka-amber) !important;

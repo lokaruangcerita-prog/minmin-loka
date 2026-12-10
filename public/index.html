@@ -466,13 +466,12 @@
   <!-- ==================== MODAL: TAMBAH / EDIT MITRA ==================== -->
   <div class="modal fade" id="partnerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content">
+      <form id="partnerForm" class="modal-content">
         <div class="modal-header">
           <h5 id="partnerModalTitle" class="modal-title fw-bold">Tambah Mitra</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
         </div>
-        <form id="partnerForm">
-          <div class="modal-body">
+        <div class="modal-body">
             <input type="hidden" id="editPartnerId" />
             <div class="row g-3">
               <div class="col-12 col-sm-7">
@@ -541,21 +540,19 @@
             <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
             <button type="submit" class="btn btn-sm btn-loka-navy">Simpan Mitra</button>
           </div>
-        </form>
-      </div>
+      </form>
     </div>
   </div>
 
   <!-- ==================== MODAL: INPUT / EDIT SESI ==================== -->
   <div class="modal fade" id="sessionModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content">
+      <form id="sessionForm" class="modal-content">
         <div class="modal-header">
           <h5 id="sessionModalTitle" class="modal-title fw-bold">Job / Sesi Baru</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
         </div>
-        <form id="sessionForm">
-          <div class="modal-body">
+        <div class="modal-body">
             <input type="hidden" id="editSessionInternalId" />
             <div class="row g-3">
               <div class="col-12 col-sm-4">
@@ -686,8 +683,7 @@
             <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
             <button type="submit" class="btn btn-sm btn-loka-navy">Simpan Sesi</button>
           </div>
-        </form>
-      </div>
+      </form>
     </div>
   </div>
 

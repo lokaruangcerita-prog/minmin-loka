@@ -156,15 +156,38 @@ function updateSessionPartnerDropdown(preselectId) {
   const select = document.getElementById('sessMitraId');
   const currentVal = typeof preselectId === 'string' ? preselectId : select.value;
 
-  const eligible = getPartners().filter((p) => p.status === 'Aktif' && p.categoryKey === svcKey);
+  const activePartners = getPartners().filter((p) => p.status === 'Aktif');
+  const matching = activePartners.filter((p) => p.categoryKey === svcKey);
+  const others = activePartners.filter((p) => p.categoryKey !== svcKey);
+
   select.innerHTML = '<option value="">-- Masuk Antrean (Belum Ditugaskan) --</option>';
-  eligible.forEach((p) => select.add(new Option(`${p.name} (${p.wa})`, p.id)));
+
+  if (matching.length > 0) {
+    const groupMatch = document.createElement('optgroup');
+    groupMatch.label = 'Mitra Sesuai Kategori';
+    matching.forEach((p) => groupMatch.appendChild(new Option(`${p.name} (${p.wa})`, p.id)));
+    select.appendChild(groupMatch);
+  }
+
+  if (others.length > 0) {
+    const groupOther = document.createElement('optgroup');
+    groupOther.label = 'Mitra Aktif Kategori Lain';
+    others.forEach((p) => {
+      const catName = SERVICE_CATALOG[p.categoryKey]?.shortName || p.categoryKey;
+      groupOther.appendChild(new Option(`${p.name} — ${catName}`, p.id));
+    });
+    select.appendChild(groupOther);
+  }
+
   if (currentVal) select.value = currentVal;
 
+  const selectedSvcName = SERVICE_CATALOG[svcKey]?.shortName || svcKey;
   document.getElementById('sessPartnerHelper').textContent =
-    eligible.length > 0
-      ? `${eligible.length} mitra aktif tersedia.`
-      : 'Belum ada mitra aktif di kategori ini.';
+    matching.length > 0
+      ? `${matching.length} mitra aktif di kategori ${selectedSvcName}.`
+      : activePartners.length > 0
+        ? `Belum ada mitra di ${selectedSvcName}. Anda tetap bisa memilih mitra dari kategori lain di atas.`
+        : 'Belum ada mitra aktif terdaftar.';
 
   const calc = calculateSessionSplit({
     serviceKey: svcKey,

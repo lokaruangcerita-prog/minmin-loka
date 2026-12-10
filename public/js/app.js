@@ -1,0 +1,568 @@
+/**
+ * Entry Point & Event Controller — LOKA Admin Command Center
+ */
+import { ADMIN_WA, SERVICE_CATALOG, STORAGE_KEYS, TAB_TITLES } from './config.js';
+import { calculateSessionSplit, escapeHtml, formatRupiah, getTodayIsoDate } from './finance.js';
+import {
+  checkServerSyncConfig,
+  exportBackupJson,
+  getCloudUrl,
+  getPartners,
+  getSessions,
+  hasCloudConnection,
+  loadLocalState,
+  parseRestoreJsonFile,
+  saveLocalState,
+  setPartners,
+  setSessions,
+  syncWithCloud,
+} from './storage.js';
+import {
+  getSlipTextCache,
+  refreshAllViews,
+  setSlipTextCache,
+  showToast,
+  updateCloudStatusUI,
+  updateWaOutputText,
+} from './ui.js';
+
+const modals = {};
+
+function getModal(id) {
+  if (!modals[id] && window.bootstrap?.Modal) {
+    modals[id] = new window.bootstrap.Modal(document.getElementById(id));
+  }
+  return modals[id];
+}
+
+function persistAndSync(silentCloud = true) {
+  saveLocalState();
+  if (hasCloudConnection()) {
+    syncWithCloud('push', updateCloudStatusUI, silentCloud ? null : showToast);
+  }
+}
+
+// ==================== TAB NAVIGATION ====================
+function switchTab(tabKey) {
+  ['ops', 'schedule', 'payout', 'wa'].forEach((key) => {
+    const view = document.getElementById(`tabView-${key}`);
+    const navBtn = document.getElementById(`navBtn-${key}`);
+    if (view) view.classList.toggle('d-none', key !== tabKey);
+    if (navBtn) navBtn.classList.toggle('active', key === tabKey);
+  });
+
+  const titleEl = document.getElementById('topbarPageTitle');
+  if (titleEl && TAB_TITLES[tabKey]) titleEl.textContent = TAB_TITLES[tabKey];
+
+  // Tutup sidebar otomatis di HP setelah memilih menu
+  if (window.innerWidth < 992 && document.body.classList.contains('sidebar-open')) {
+    document.body.classList.remove('sidebar-open');
+    document.body.classList.add('sidebar-collapse');
+  }
+  refreshAllViews();
+}
+
+// ==================== THEME TOGGLE (LIGHT / DARK) ====================
+function initThemeToggle() {
+  const btn = document.getElementById('btnThemeToggle');
+  const icon = document.getElementById('themeIcon');
+  const applyIcon = (theme) => {
+    if (!icon) return;
+    icon.className = theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  };
+
+  const current = document.documentElement.getAttribute('data-bs-theme') || 'light';
+  applyIcon(current);
+
+  btn?.addEventListener('click', () => {
+    const now = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-bs-theme', now);
+    document.documentElement.style.colorScheme = now;
+    localStorage.setItem(STORAGE_KEYS.THEME, now);
+    applyIcon(now);
+  });
+}
+
+// ==================== PARTNER MODAL ====================
+function openPartnerModal(partnerId = '') {
+  const form = document.getElementById('partnerForm');
+  form.reset();
+  document.getElementById('editPartnerId').value = partnerId;
+
+  if (partnerId) {
+    const p = getPartners().find((item) => item.id === partnerId);
+    if (p) {
+      document.getElementById('partnerModalTitle').textContent = 'Edit Mitra';
+      document.getElementById('partnerName').value = p.name;
+      document.getElementById('partnerStatus').value = p.status;
+      document.getElementById('partnerCategoryKey').value = p.categoryKey;
+      document.getElementById('partnerLicense').value = p.license || '';
+      document.getElementById('partnerWa').value = p.wa;
+      document.getElementById('partnerBank').value = p.bank || 'BCA';
+      document.getElementById('partnerAccNumber').value = p.accNumber || p.accountNumber || '';
+      document.getElementById('partnerAccName').value = p.accName || p.accountName || '';
+      document.querySelectorAll('#partnerTopicsCheckboxes input[type="checkbox"]').forEach((cb) => {
+        cb.checked = (p.topics || []).includes(cb.value);
+      });
+    }
+  } else {
+    document.getElementById('partnerModalTitle').textContent = 'Tambah Mitra';
+  }
+  getModal('partnerModal')?.show();
+}
+
+function handlePartnerSubmit(e) {
+  e.preventDefault();
+  const editId = document.getElementById('editPartnerId').value;
+  const topics = Array.from(document.querySelectorAll('#partnerTopicsCheckboxes input:checked')).map((cb) => cb.value);
+  const partners = [...getPartners()];
+
+  const partnerObj = {
+    id: editId || 'MITRA-' + Date.now().toString(36).toUpperCase(),
+    name: document.getElementById('partnerName').value.trim(),
+    status: document.getElementById('partnerStatus').value,
+    categoryKey: document.getElementById('partnerCategoryKey').value,
+    license: document.getElementById('partnerLicense').value.trim(),
+    wa: document.getElementById('partnerWa').value.trim(),
+    bank: document.getElementById('partnerBank').value,
+    accNumber: document.getElementById('partnerAccNumber').value.trim(),
+    accName: document.getElementById('partnerAccName').value.trim(),
+    topics: topics.length ? topics : ['Kehidupan pribadi'],
+  };
+
+  if (editId) {
+    const idx = partners.findIndex((p) => p.id === editId);
+    if (idx !== -1) partners[idx] = partnerObj;
+    showToast('Mitra Diperbarui', partnerObj.name, 'success');
+  } else {
+    partners.push(partnerObj);
+    showToast('Mitra Ditambahkan', partnerObj.name, 'success');
+  }
+
+  setPartners(partners);
+  persistAndSync(true);
+  getModal('partnerModal')?.hide();
+  refreshAllViews();
+}
+
+// ==================== SESSION MODAL ====================
+function updateSessionPartnerDropdown(preselectId) {
+  const svcKey = document.getElementById('sessServiceKey').value;
+  const select = document.getElementById('sessMitraId');
+  const currentVal = typeof preselectId === 'string' ? preselectId : select.value;
+
+  const eligible = getPartners().filter((p) => p.status === 'Aktif' && p.categoryKey === svcKey);
+  select.innerHTML = '<option value="">-- Masuk Antrean (Belum Ditugaskan) --</option>';
+  eligible.forEach((p) => select.add(new Option(`${p.name} (${p.wa})`, p.id)));
+  if (currentVal) select.value = currentVal;
+
+  document.getElementById('sessPartnerHelper').textContent =
+    eligible.length > 0
+      ? `${eligible.length} mitra aktif tersedia.`
+      : 'Belum ada mitra aktif di kategori ini.';
+
+  const calc = calculateSessionSplit({
+    serviceKey: svcKey,
+    status: 'Selesai (Logbook OK)',
+    payMethod: document.getElementById('sessPayMethod').value,
+  });
+
+  document.getElementById('sessFinancialPreview').innerHTML = `
+    <div class="col-6 col-sm-3"><span class="text-body-secondary d-block">Tarif</span><strong class="num-tabular">${formatRupiah(calc.gmv)}</strong></div>
+    <div class="col-6 col-sm-3"><span class="text-body-secondary d-block">Hak Kotor</span><strong class="num-tabular">${formatRupiah(calc.grossMitra)}</strong></div>
+    <div class="col-6 col-sm-3"><span class="text-body-secondary d-block">PPh 21 (2,5%)</span><strong class="text-danger num-tabular">${formatRupiah(calc.pph21)}</strong></div>
+    <div class="col-6 col-sm-3"><span class="text-body-secondary d-block">Net Mitra / LOKA</span><strong class="text-success num-tabular">${formatRupiah(calc.netMitra)}</strong> / <strong class="num-tabular">${formatRupiah(calc.netLoka)}</strong></div>
+  `;
+  checkFatigueGuard();
+}
+
+function checkFatigueGuard() {
+  const mitraId = document.getElementById('sessMitraId').value;
+  const date = document.getElementById('sessDate').value;
+  const editId = document.getElementById('editSessionInternalId').value;
+  const box = document.getElementById('sessFatigueGuardBox');
+  if (!mitraId || !date) {
+    box.classList.add('d-none');
+    return;
+  }
+  const sameDayCount = getSessions().filter(
+    (s) => s.mitraId === mitraId && s.date === date && s.id !== editId
+  ).length;
+
+  if (sameDayCount >= 4) {
+    document.getElementById('sessFatigueGuardText').textContent =
+      `Batas tercapai: ${sameDayCount}/4 sesi pada ${date}. Pilih mitra lain.`;
+    box.classList.remove('d-none');
+  } else {
+    box.classList.add('d-none');
+  }
+}
+
+function openSessionModal(sessionId = '') {
+  const form = document.getElementById('sessionForm');
+  form.reset();
+  document.getElementById('editSessionInternalId').value = sessionId;
+
+  const sessions = getSessions();
+  if (sessionId) {
+    const s = sessions.find((item) => item.id === sessionId);
+    if (s) {
+      document.getElementById('sessionModalTitle').textContent = `Edit Sesi (${s.code})`;
+      document.getElementById('sessCode').value = s.code;
+      document.getElementById('sessFullName').value = s.fullName;
+      document.getElementById('sessNickname').value = s.nickname;
+      document.getElementById('sessGender').value = s.gender;
+      document.getElementById('sessUserWa').value = s.userWa;
+      document.getElementById('sessCity').value = s.city || '';
+      document.getElementById('sessDate').value = s.date;
+      document.getElementById('sessTime').value = s.time;
+      document.getElementById('sessMode').value = s.mode;
+      document.getElementById('sessServiceKey').value = s.serviceKey;
+      document.getElementById('sessTopic').value = s.topic;
+      document.getElementById('sessUserNote').value = s.userNote || '';
+      document.getElementById('sessPayMethod').value = s.payMethod;
+      document.getElementById('sessPayStatus').value = s.payStatus;
+      document.getElementById('sessStatus').value = s.status;
+      document.getElementById('sessMeetLink').value = s.meetLink || '';
+      updateSessionPartnerDropdown(s.mitraId || '');
+    }
+  } else {
+    document.getElementById('sessionModalTitle').textContent = 'Job / Sesi Baru';
+    document.getElementById('sessCode').value = `LOKA-${String(sessions.length + 1).padStart(3, '0')}`;
+    document.getElementById('sessDate').value = getTodayIsoDate();
+    updateSessionPartnerDropdown('');
+  }
+  getModal('sessionModal')?.show();
+}
+
+function handleSessionSubmit(e) {
+  e.preventDefault();
+  const editId = document.getElementById('editSessionInternalId').value;
+  const mitraId = document.getElementById('sessMitraId').value;
+  let status = document.getElementById('sessStatus').value;
+  if (mitraId && status === 'Antrean Verifikasi') status = 'Terjadwal';
+
+  const sessions = [...getSessions()];
+  const sessionObj = {
+    id: editId || 'SESS-' + Date.now().toString(36).toUpperCase(),
+    code: document.getElementById('sessCode').value.trim().toUpperCase(),
+    fullName: document.getElementById('sessFullName').value.trim(),
+    nickname: document.getElementById('sessNickname').value.trim(),
+    gender: document.getElementById('sessGender').value,
+    userWa: document.getElementById('sessUserWa').value.trim(),
+    city: document.getElementById('sessCity').value.trim(),
+    date: document.getElementById('sessDate').value,
+    time: document.getElementById('sessTime').value,
+    mode: document.getElementById('sessMode').value,
+    serviceKey: document.getElementById('sessServiceKey').value,
+    topic: document.getElementById('sessTopic').value,
+    userNote: document.getElementById('sessUserNote').value.trim(),
+    payMethod: document.getElementById('sessPayMethod').value,
+    payStatus: document.getElementById('sessPayStatus').value,
+    status,
+    mitraId,
+    meetLink: document.getElementById('sessMeetLink').value.trim(),
+    paidOut: false,
+  };
+
+  if (editId) {
+    const idx = sessions.findIndex((s) => s.id === editId);
+    if (idx !== -1) {
+      sessionObj.paidOut = Boolean(sessions[idx].paidOut);
+      sessions[idx] = sessionObj;
+    }
+    showToast('Sesi Diperbarui', sessionObj.code, 'success');
+  } else {
+    sessions.push(sessionObj);
+    showToast('Sesi Ditambahkan', sessionObj.code, 'success');
+  }
+
+  setSessions(sessions);
+  persistAndSync(true);
+  getModal('sessionModal')?.hide();
+  refreshAllViews();
+}
+
+// ==================== SLIP, CONFIRM & EXPORT ====================
+function openSlipModal(partnerId) {
+  const p = getPartners().find((item) => item.id === partnerId);
+  if (!p) return;
+
+  const valid = getSessions().filter((s) => s.mitraId === partnerId && calculateSessionSplit(s).factor > 0);
+  let totalNet = 0;
+  const lines = valid.map((s) => {
+    const c = calculateSessionSplit(s);
+    totalNet += c.netMitra;
+    return `• ${s.code} (${s.date}) — ${c.svc.shortName}: ${formatRupiah(c.netMitra)}`;
+  });
+
+  const text =
+    `*SLIP INSENTIF MITRA LOKA*\n` +
+    `PT Antik Jaya Putra\n` +
+    `Mitra: ${p.name}\n` +
+    `Rekening: ${p.bank} ${p.accNumber || p.accountNumber || ''} a.n. ${p.accName || p.accountName || ''}\n` +
+    `Sesi Valid: ${valid.length}\n` +
+    `${lines.join('\n') || '• Belum ada sesi valid'}\n` +
+    `*Total Net: ${formatRupiah(totalNet)}*`;
+
+  setSlipTextCache(text);
+
+  document.getElementById('slipModalBody').innerHTML = `
+    <div class="p-3 rounded bg-body-tertiary border mb-3 small">
+      <div><strong>Mitra:</strong> ${escapeHtml(p.name)}</div>
+      <div><strong>Rekening:</strong> ${escapeHtml(p.bank)} ${escapeHtml(p.accNumber || p.accountNumber || '')} (a.n. ${escapeHtml(p.accName || p.accountName || '')})</div>
+      <div><strong>Sesi Valid:</strong> ${valid.length} sesi</div>
+    </div>
+    <div class="list-group mb-3">
+      ${
+        valid.length
+          ? valid
+              .map((s) => {
+                const c = calculateSessionSplit(s);
+                return `<div class="list-group-item d-flex justify-content-between small"><span>${escapeHtml(s.code)} (${escapeHtml(s.date)}) &bull; ${escapeHtml(c.svc.shortName)}</span><strong class="text-success num-tabular">${formatRupiah(c.netMitra)}</strong></div>`;
+              })
+              .join('')
+          : '<div class="list-group-item text-body-secondary small">Belum ada sesi valid.</div>'
+      }
+    </div>
+    <div class="p-3 rounded text-white d-flex justify-content-between align-items-center" style="background-color: var(--loka-navy);">
+      <span class="fw-semibold">Total Siap Transfer</span>
+      <strong class="fs-5 text-warning num-tabular">${formatRupiah(totalNet)}</strong>
+    </div>
+  `;
+
+  const cleanWa = (p.wa || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
+  document.getElementById('slipWaSendLink').href = `https://wa.me/${cleanWa || ADMIN_WA}?text=${encodeURIComponent(text)}`;
+  getModal('slipModal')?.show();
+}
+
+function openConfirmDialog(title, message, onConfirm) {
+  document.getElementById('confirmDialogTitle').textContent = title;
+  document.getElementById('confirmDialogMessage').textContent = message;
+  const btn = document.getElementById('confirmDialogActionBtn');
+  btn.onclick = () => {
+    getModal('confirmModal')?.hide();
+    onConfirm();
+  };
+  getModal('confirmModal')?.show();
+}
+
+function exportPayoutCsv() {
+  const partners = getPartners();
+  const sessions = getSessions();
+  const rows = [['Mitra', 'Bank', 'No Rekening', 'Atas Nama', 'Sesi Valid', 'Hak Bersih Net']];
+
+  partners.forEach((p) => {
+    const valid = sessions.filter((s) => s.mitraId === p.id && calculateSessionSplit(s).factor > 0);
+    const net = valid.reduce((sum, s) => sum + calculateSessionSplit(s).netMitra, 0);
+    rows.push([`"${p.name}"`, `"${p.bank}"`, `"${p.accNumber || p.accountNumber || ''}"`, `"${p.accName || p.accountName || ''}"`, valid.length, net]);
+  });
+
+  const csv = '\uFEFF' + rows.map((r) => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Rekap_Insentif_LOKA_${getTodayIsoDate()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV Diunduh', 'Rekap pencairan berhasil diunduh.', 'success');
+}
+
+// ==================== EVENT WIRING ====================
+function bindEvents() {
+  // Navigasi tab sidebar
+  ['ops', 'schedule', 'payout', 'wa'].forEach((key) => {
+    document.getElementById(`navBtn-${key}`)?.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchTab(key);
+    });
+  });
+
+  // Tombol tambah
+  document.getElementById('btnTopAddPartner')?.addEventListener('click', () => openPartnerModal(''));
+  document.getElementById('btnDirAddPartner')?.addEventListener('click', () => openPartnerModal(''));
+  document.getElementById('btnTopAddSession')?.addEventListener('click', () => openSessionModal(''));
+
+  // Form submit
+  document.getElementById('partnerForm')?.addEventListener('submit', handlePartnerSubmit);
+  document.getElementById('sessionForm')?.addEventListener('submit', handleSessionSubmit);
+
+  // Form parameter perubahan
+  document.getElementById('sessServiceKey')?.addEventListener('change', () => updateSessionPartnerDropdown());
+  document.getElementById('sessPayMethod')?.addEventListener('change', () => updateSessionPartnerDropdown());
+  document.getElementById('sessMitraId')?.addEventListener('change', checkFatigueGuard);
+  document.getElementById('sessDate')?.addEventListener('change', checkFatigueGuard);
+
+  // Filter & Search
+  document.getElementById('searchActiveJob')?.addEventListener('input', refreshAllViews);
+  document.getElementById('filterActiveService')?.addEventListener('change', refreshAllViews);
+  document.getElementById('scheduleMatrixDate')?.addEventListener('change', refreshAllViews);
+  document.getElementById('filterDirTier')?.addEventListener('change', refreshAllViews);
+
+  // WA Generator
+  document.getElementById('waGenSessionSelect')?.addEventListener('change', () => updateWaOutputText());
+  document.getElementById('waGenTemplateSelect')?.addEventListener('change', () => updateWaOutputText());
+  document.getElementById('btnCopyWa')?.addEventListener('click', () => {
+    const out = document.getElementById('waGenOutput');
+    navigator.clipboard?.writeText(out.value);
+    showToast('Disalin', 'Teks pesan WA siap ditempel.', 'success');
+  });
+
+  // Slip & CSV
+  document.getElementById('btnCopySlip')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(getSlipTextCache());
+    showToast('Disalin', 'Slip insentif disalin ke clipboard.', 'success');
+  });
+  document.getElementById('btnExportCsv')?.addEventListener('click', exportPayoutCsv);
+
+  // Cloud Sync (Google Sheet & Drive)
+  const openCloudModal = () => {
+    document.getElementById('cloudWebhookInput').value = getCloudUrl();
+    getModal('cloudModal')?.show();
+  };
+  document.getElementById('btnOpenCloudModal')?.addEventListener('click', openCloudModal);
+  document.getElementById('btnBannerCloud')?.addEventListener('click', openCloudModal);
+
+  document.getElementById('btnSaveCloudUrl')?.addEventListener('click', async () => {
+    const url = document.getElementById('cloudWebhookInput').value.trim();
+    if (!url) {
+      showToast('URL Kosong', 'Masukkan URL Web App Apps Script.', 'warning');
+      return;
+    }
+    localStorage.setItem(STORAGE_KEYS.CLOUD_URL, url);
+    getModal('cloudModal')?.hide();
+    await syncWithCloud('push', updateCloudStatusUI, showToast);
+  });
+
+  document.getElementById('btnPullFromCloudModal')?.addEventListener('click', () => {
+    syncWithCloud('pull', updateCloudStatusUI, showToast).then((res) => {
+      if (res?.pulled) refreshAllViews();
+    });
+  });
+
+  document.getElementById('btnPullCloud')?.addEventListener('click', () => {
+    syncWithCloud('pull', updateCloudStatusUI, showToast).then((res) => {
+      if (res?.pulled) refreshAllViews();
+    });
+  });
+
+  document.getElementById('btnDisconnectCloud')?.addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEYS.CLOUD_URL);
+    localStorage.removeItem(STORAGE_KEYS.SHEET_URL);
+    document.getElementById('cloudWebhookInput').value = '';
+    updateCloudStatusUI('local');
+    showToast('Koneksi Diputus', 'Data tetap tersimpan lokal.', 'warning');
+  });
+
+  // Backup & Restore JSON
+  document.getElementById('btnExportJson')?.addEventListener('click', () => {
+    exportBackupJson();
+    showToast('Backup JSON', 'File cadangan berhasil diunduh.', 'success');
+  });
+  document.getElementById('btnRestoreJson')?.addEventListener('click', () => {
+    document.getElementById('restoreJsonInput').click();
+  });
+  document.getElementById('restoreJsonInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = await parseRestoreJsonFile(file);
+      setPartners(parsed.partners);
+      setSessions(parsed.sessions);
+      persistAndSync(true);
+      refreshAllViews();
+      showToast('Restore Berhasil', `${parsed.partners.length} mitra & ${parsed.sessions.length} sesi dimuat.`, 'success');
+    } catch (err) {
+      showToast('Gagal Restore', err.message, 'danger');
+    }
+    e.target.value = '';
+  });
+
+  // Event Delegation untuk aksi di tabel & kartu
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+
+    if (action === 'edit-session') openSessionModal(id);
+    if (action === 'edit-partner') openPartnerModal(id);
+    if (action === 'open-slip') openSlipModal(id);
+
+    if (action === 'delete-session') {
+      const target = getSessions().find((s) => s.id === id);
+      if (!target) return;
+      openConfirmDialog('Hapus Sesi?', `Sesi ${target.code} (${target.nickname}) akan dihapus.`, () => {
+        setSessions(getSessions().filter((s) => s.id !== id));
+        persistAndSync(true);
+        refreshAllViews();
+        showToast('Sesi Dihapus', target.code, 'warning');
+      });
+    }
+
+    if (action === 'delete-partner') {
+      const target = getPartners().find((p) => p.id === id);
+      if (!target) return;
+      openConfirmDialog('Hapus Mitra?', `Mitra ${target.name} akan dihapus dari direktori.`, () => {
+        setPartners(getPartners().filter((p) => p.id !== id));
+        persistAndSync(true);
+        refreshAllViews();
+        showToast('Mitra Dihapus', target.name, 'warning');
+      });
+    }
+
+    if (action === 'mark-paid') {
+      const updated = getSessions().map((s) =>
+        s.mitraId === id && calculateSessionSplit(s).factor > 0 ? { ...s, paidOut: true } : s
+      );
+      setSessions(updated);
+      persistAndSync(true);
+      refreshAllViews();
+      showToast('Ditandai Lunas', 'Status pencairan mitra diperbarui.', 'success');
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const action = el.dataset.action;
+    const id = el.dataset.id;
+
+    if (action === 'session-status') {
+      const sessions = getSessions().map((s) => (s.id === id ? { ...s, status: el.value } : s));
+      setSessions(sessions);
+      persistAndSync(true);
+      refreshAllViews();
+      showToast('Status Diperbarui', el.value, 'primary');
+    }
+
+    if (action === 'meet-link') {
+      const sessions = getSessions().map((s) => (s.id === id ? { ...s, meetLink: el.value.trim() } : s));
+      setSessions(sessions);
+      persistAndSync(true);
+      showToast('Link Disimpan', 'Tautan Google Meet diperbarui.', 'success');
+    }
+  });
+}
+
+// ==================== BOOTSTRAP ====================
+window.addEventListener('DOMContentLoaded', async () => {
+  initThemeToggle();
+  loadLocalState();
+
+  const matrixDate = document.getElementById('scheduleMatrixDate');
+  if (matrixDate) matrixDate.value = getTodayIsoDate();
+
+  bindEvents();
+  refreshAllViews();
+
+  await checkServerSyncConfig();
+  if (hasCloudConnection()) {
+    updateCloudStatusUI('connected');
+    const res = await syncWithCloud('pull', updateCloudStatusUI, null);
+    if (res?.pulled) refreshAllViews();
+  } else {
+    updateCloudStatusUI('local');
+  }
+});

@@ -1,0 +1,232 @@
+/* ==========================================================================
+   LOKA Admin Command Center — AdminLTE v4 Eye-Friendly Theme
+   PT Antik Jaya Putra
+   ========================================================================== */
+
+:root {
+  --loka-navy: #0a2259;
+  --loka-navy-dark: #071840;
+  --loka-navy-soft: #e8eef8;
+  --loka-amber: #f69d26;
+  --loka-amber-hover: #e08815;
+  --loka-emerald: #15803d;
+  --loka-crimson: #b91c1c;
+  --loka-canvas: #f4f6f9;
+  --loka-surface: #ffffff;
+  --loka-ink: #1e293b;
+  --loka-muted: #475569;
+  --loka-border: #dce3ec;
+}
+
+[data-bs-theme="dark"] {
+  --loka-canvas: #111827;
+  --loka-surface: #1e293b;
+  --loka-ink: #f1f5f9;
+  --loka-muted: #94a3b8;
+  --loka-border: #334155;
+  --loka-navy-soft: #1e3a8a;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background-color: var(--loka-canvas);
+  color: var(--loka-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Angka & nominal sejajar rapi */
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sidebar LOKA Navy */
+.loka-sidebar {
+  background-color: var(--loka-navy) !important;
+  color: #ffffff;
+}
+
+.loka-sidebar .brand-link {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 0.85rem 1rem;
+}
+
+.loka-sidebar .nav-header {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.loka-sidebar .sidebar-menu .nav-link {
+  color: rgba(255, 255, 255, 0.88);
+  border-radius: 0.5rem;
+  margin-bottom: 0.2rem;
+  padding: 0.62rem 0.85rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.loka-sidebar .sidebar-menu .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.loka-sidebar .sidebar-menu .nav-link.active {
+  background-color: var(--loka-amber);
+  color: var(--loka-navy);
+  font-weight: 700;
+}
+
+.loka-sidebar .sidebar-menu .nav-link.active .badge {
+  background-color: var(--loka-navy) !important;
+  color: #ffffff !important;
+}
+
+/* Tombol Utama LOKA */
+.btn-loka-navy {
+  background-color: var(--loka-navy);
+  border-color: var(--loka-navy);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-loka-navy:hover,
+.btn-loka-navy:focus {
+  background-color: var(--loka-navy-dark);
+  border-color: var(--loka-navy-dark);
+  color: #ffffff;
+}
+
+.btn-loka-amber {
+  background-color: var(--loka-amber);
+  border-color: var(--loka-amber);
+  color: var(--loka-navy);
+  font-weight: 700;
+}
+
+.btn-loka-amber:hover,
+.btn-loka-amber:focus {
+  background-color: var(--loka-amber-hover);
+  border-color: var(--loka-amber-hover);
+  color: var(--loka-navy);
+}
+
+/* KPI Info-Box AdminLTE yang nyaman di mata */
+.loka-kpi-card {
+  background-color: var(--loka-surface);
+  border: 1px solid var(--loka-border);
+  border-radius: 0.65rem;
+  box-shadow: 0 1px 3px rgba(10, 34, 89, 0.05);
+  transition: border-color 0.15s ease;
+}
+
+.loka-kpi-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+/* Card & Table */
+.card {
+  border-color: var(--loka-border);
+  border-radius: 0.65rem;
+  box-shadow: 0 1px 3px rgba(10, 34, 89, 0.04);
+}
+
+.card-header {
+  border-bottom-color: var(--loka-border);
+  padding: 0.85rem 1.15rem;
+}
+
+.table > thead > tr > th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--loka-muted);
+  white-space: nowrap;
+}
+
+.table > tbody > tr > td {
+  vertical-align: middle;
+  font-size: 0.84rem;
+}
+
+/* Slot Jadwal */
+.slot-pill {
+  display: inline-block;
+  width: 100%;
+  padding: 0.35rem 0.4rem;
+  border-radius: 0.375rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.slot-filled {
+  background-color: var(--loka-navy);
+  color: #ffffff;
+}
+
+.slot-empty {
+  background-color: rgba(21, 128, 61, 0.1);
+  color: var(--loka-emerald);
+  border: 1px solid rgba(21, 128, 61, 0.25);
+}
+
+[data-bs-theme="dark"] .slot-empty {
+  background-color: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.3);
+}
+
+/* Fokus aksesibilitas keyboard */
+:focus-visible {
+  outline: 2px solid var(--loka-amber) !important;
+  outline-offset: 2px;
+}
+
+/* Responsif untuk HP (layar sempit) */
+@media (max-width: 575.98px) {
+  .app-header .btn {
+    padding: 0.42rem 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .card-header {
+    padding: 0.75rem 0.9rem;
+  }
+
+  .card-body {
+    padding: 0.9rem;
+  }
+
+  .btn-touch {
+    min-height: 40px;
+  }
+}
+
+/* Scrollbar halus di Windows */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+[data-bs-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #475569;
+}

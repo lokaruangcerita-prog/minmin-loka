@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>LOKA Admin — PT Antik Jaya Putra</title>
+
+  <!-- Theme Init (mencegah kedipan warna saat muat halaman) -->
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const stored = localStorage.getItem('lte-theme');
+      const theme = stored === 'dark' || stored === 'light'
+        ? stored
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      root.setAttribute('data-bs-theme', theme);
+      root.style.colorScheme = theme;
+    })();
+  </script>
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" crossorigin="anonymous" />
+
+  <!-- AdminLTE v4.10.5 & LOKA Theme -->
+  <link rel="stylesheet" href="/assets/adminlte/adminlte.min.css" />
+  <link rel="stylesheet" href="/css/loka-admin.css" />
+</head>
+
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+  <!-- Logo LOKA SVG -->
+  <svg aria-hidden="true" class="d-none">
+    <symbol id="loka-logo-light" viewBox="0 0 360 112">
+      <circle cx="43" cy="24" r="13.5" fill="#FFFFFF" />
+      <path d="M58 43 C56 26, 68 13, 88 12 C90 29, 77 45, 58 43 Z" fill="#F69D26" />
+      <path d="M44 43 C25 43, 14 56, 15 73 C16 88, 28 97, 46 102 L62 108 L59 95 C78 91, 91 77, 91 58 C91 52, 89 47, 86 45 C78 51, 65 51, 56 46 C52 44, 48 43, 44 43 Z M44 54 C51 54, 57 57, 63 59 C70 61, 76 60, 80 58 C80 73, 69 83, 52 86 L49 87 L50 93 L42 90 C31 87, 25 81, 25 71 C25 60, 33 54, 44 54 Z" fill="#FFFFFF" fill-rule="evenodd" />
+      <circle cx="41" cy="72" r="3.4" fill="#FFFFFF" />
+      <circle cx="53" cy="72" r="3.4" fill="#FFFFFF" />
+      <circle cx="65" cy="72" r="3.4" fill="#FFFFFF" />
+      <g fill="#FFFFFF">
+        <path d="M114 35 C114 31.5 116.5 29 120 29 C123.5 29 126 31.5 126 35 L126 75 L147 75 C150.5 75 153 77.5 153 81 C153 84.5 150.5 87 147 87 L120 87 C116.5 87 114 84.5 114 81 Z" />
+        <path d="M188 28 C205.5 28 218 40.5 218 58 C218 75.5 205.5 88 188 88 C170.5 88 158 75.5 158 58 C158 40.5 170.5 28 188 28 Z M188 40 C177.5 40 170 47.5 170 58 C170 68.5 177.5 76 188 76 C198.5 76 206 68.5 206 58 C206 47.5 198.5 40 188 40 Z" fill-rule="evenodd" />
+        <path d="M230 35 C230 31.5 232.5 29 236 29 C239.5 29 242 31.5 242 35 L242 53.5 L264.5 31 C267 28.5 271 28.5 273.5 31 C276 33.5 276 37.5 273.5 40 L255.5 58 L274.5 76.5 C277 79 277 83 274.5 85.5 C272 88 268 88 265.5 85.5 L242 62.5 L242 81 C242 84.5 239.5 87 236 87 C232.5 87 230 84.5 230 81 Z" />
+        <path d="M312 29 C315.2 29 317.8 30.8 319.2 33.6 L341.5 78.5 C343.1 81.7 341.8 85.5 338.6 87.1 C335.4 88.7 331.6 87.4 330 84.2 L312 47.8 L294 84.2 C292.4 87.4 288.6 88.7 285.4 87.1 C282.2 85.5 280.9 81.7 282.5 78.5 L304.8 33.6 C306.2 30.8 308.8 29 312 29 Z" />
+      </g>
+    </symbol>
+  </svg>
+
+  <input type="file" id="restoreJsonInput" accept=".json,application/json" class="d-none" />
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;"></div>
+
+  <div class="app-wrapper">
+    <!-- ==================== HEADER / NAVBAR ==================== -->
+    <nav class="app-header navbar navbar-expand bg-body border-bottom sticky-top">
+      <div class="container-fluid">
+        <ul class="navbar-nav align-items-center">
+          <li class="nav-item">
+            <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="Menu">
+              <i class="bi bi-list fs-5"></i>
+            </a>
+          </li>
+          <li class="nav-item ms-1">
+            <span id="topbarPageTitle" class="fw-bold fs-6 text-truncate d-inline-block" style="max-width: 200px;">
+              Operasional &amp; Antrean
+            </span>
+          </li>
+        </ul>
+
+        <ul class="navbar-nav ms-auto align-items-center gap-2">
+          <li class="nav-item">
+            <button type="button" id="btnThemeToggle" class="btn btn-sm btn-outline-secondary" title="Mode Terang / Gelap" aria-label="Ganti Tema">
+              <i id="themeIcon" class="bi bi-moon-stars-fill"></i>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" id="btnTopAddPartner" class="btn btn-sm btn-outline-primary btn-touch">
+              <i class="bi bi-person-plus me-1"></i><span class="d-none d-sm-inline">Mitra</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" id="btnTopAddSession" class="btn btn-sm btn-loka-navy btn-touch">
+              <i class="bi bi-plus-lg me-1"></i>Job Baru
+            </button>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- ==================== SIDEBAR ADMINLTE ==================== -->
+    <aside class="app-sidebar loka-sidebar shadow" data-bs-theme="dark">
+      <div class="sidebar-brand brand-link d-flex flex-column align-items-start">
+        <svg style="height: 30px; width: auto;" viewBox="0 0 360 112" role="img" aria-label="LOKA">
+          <use href="#loka-logo-light"></use>
+        </svg>
+        <small class="text-white-50 mt-1" style="font-size: 0.7rem;">PT Antik Jaya Putra</small>
+      </div>
+
+      <div class="sidebar-wrapper d-flex flex-column justify-content-between p-2">
+        <nav class="mt-2">
+          <ul class="nav sidebar-menu flex-column" role="menu">
+            <li class="nav-header px-2 pb-1">Menu Utama</li>
+
+            <li class="nav-item">
+              <a href="#" id="navBtn-ops" class="nav-link active d-flex align-items-center justify-content-between">
+                <span><i class="nav-icon bi bi-calendar2-check me-2"></i>Operasional</span>
+                <span id="badgePendingQueue" class="badge rounded-pill text-bg-light">0</span>
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a href="#" id="navBtn-schedule" class="nav-link d-flex align-items-center justify-content-between">
+                <span><i class="nav-icon bi bi-people me-2"></i>Jadwal &amp; Mitra</span>
+                <span id="badgePartnersCount" class="badge rounded-pill text-bg-secondary">0</span>
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a href="#" id="navBtn-payout" class="nav-link">
+                <i class="nav-icon bi bi-cash-stack me-2"></i>Insentif
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a href="#" id="navBtn-wa" class="nav-link">
+                <i class="nav-icon bi bi-whatsapp me-2"></i>WA &amp; Darurat
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- Pengaturan Cloud (Google Sheet & Drive) -->
+        <div class="p-2 mt-3 border-top border-white border-opacity-10">
+          <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+            <small class="text-white-50 fw-bold text-uppercase" style="font-size: 0.68rem;">Database Cloud</small>
+            <span id="sidebarCloudBadge" class="badge text-bg-warning">Lokal</span>
+          </div>
+
+          <button type="button" id="btnOpenCloudModal" class="btn btn-sm btn-loka-amber w-100 mb-2">
+            <i class="bi bi-cloud-check me-1"></i>Sheet &amp; Drive
+          </button>
+
+          <a id="btnOpenGoogleSheet" href="#" target="_blank" rel="noopener noreferrer"
+            class="btn btn-sm btn-outline-light w-100 mb-2 d-none">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i>Buka Google Sheet
+          </a>
+
+          <button type="button" id="btnPullCloud" class="btn btn-sm btn-outline-light w-100 mb-2 d-none">
+            <i class="bi bi-arrow-clockwise me-1"></i>Muat Data Cloud
+          </button>
+
+          <div class="row g-1">
+            <div class="col-6">
+              <button type="button" id="btnExportJson" class="btn btn-sm btn-outline-light w-100" style="font-size: 0.72rem;">
+                Backup
+              </button>
+            </div>
+            <div class="col-6">
+              <button type="button" id="btnRestoreJson" class="btn btn-sm btn-outline-light w-100" style="font-size: 0.72rem;">
+                Restore
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 px-1 text-white-50" style="font-size: 0.7rem;">
+            <div>SOP-LOKA-ADMIN-01</div>
+            <div>Jam Layanan: 13.00 – 21.00 WIB</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="app-main">
+      <div class="app-content pt-3 pb-4">
+        <div class="container-fluid">
+
+          <!-- Banner Awal Jika Kosong -->
+          <div id="emptyOnboardingBanner" class="alert alert-warning d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 d-none">
+            <div>
+              <strong>Data masih kosong.</strong> Tambah Mitra &amp; Job Baru, lalu hubungkan Google Sheet &amp; Drive agar tersimpan otomatis.
+            </div>
+            <button type="button" id="btnBannerCloud" class="btn btn-sm btn-loka-navy text-nowrap">
+              Atur Sheet &amp; Drive
+            </button>
+          </div>
+
+          <!-- ==================== TAB 1: OPERASIONAL ==================== -->
+          <section id="tabView-ops">
+            <!-- KPI Cards -->
+            <div class="row g-3 mb-3">
+              <div class="col-6 col-xl-3">
+                <div class="loka-kpi-card p-3 d-flex align-items-center gap-3 h-100">
+                  <div class="loka-kpi-icon bg-primary-subtle text-primary d-none d-sm-inline-flex">
+                    <i class="bi bi-journal-check"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="small text-body-secondary fw-semibold text-truncate">Total Sesi</div>
+                    <div id="kpiTotalSessions" class="fs-4 fw-bold num-tabular">0</div>
+                    <div id="kpiSessionDetails" class="text-body-secondary text-truncate" style="font-size: 0.72rem;">0 Selesai • 0 Jadwal</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-6 col-xl-3">
+                <div class="loka-kpi-card p-3 d-flex align-items-center gap-3 h-100">
+                  <div class="loka-kpi-icon bg-info-subtle text-info d-none d-sm-inline-flex">
+                    <i class="bi bi-wallet2"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="small text-body-secondary fw-semibold text-truncate">Omzet (GMV)</div>
+                    <div id="kpiTotalGmv" class="fs-4 fw-bold num-tabular">Rp0</div>
+                    <div class="text-body-secondary text-truncate" style="font-size: 0.72rem;">Sesi selesai &amp; valid</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-6 col-xl-3">
+                <div class="loka-kpi-card p-3 d-flex align-items-center gap-3 h-100">
+                  <div class="loka-kpi-icon bg-success-subtle text-success d-none d-sm-inline-flex">
+                    <i class="bi bi-person-check"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="small text-body-secondary fw-semibold text-truncate">Net Mitra</div>
+                    <div id="kpiMitraNetPayout" class="fs-4 fw-bold text-success num-tabular">Rp0</div>
+                    <div class="text-body-secondary text-truncate" style="font-size: 0.72rem;">Potong PPh 21 (2,5%)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-6 col-xl-3">
+                <div class="loka-kpi-card p-3 d-flex align-items-center gap-3 h-100">
+                  <div class="loka-kpi-icon bg-warning-subtle text-warning d-none d-sm-inline-flex">
+                    <i class="bi bi-graph-up-arrow"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="small text-body-secondary fw-semibold text-truncate">Laba LOKA</div>
+                    <div id="kpiCompanyNetMargin" class="fs-4 fw-bold text-primary num-tabular">Rp0</div>
+                    <div class="text-body-secondary text-truncate" style="font-size: 0.72rem;">Potong MDR QRIS 0,7%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Antrean Masuk -->
+            <div class="card mb-3">
+              <div class="card-header d-flex align-items-center justify-content-between">
+                <div>
+                  <h6 class="card-title mb-0 fw-bold">Antrean Masuk</h6>
+                  <small class="text-body-secondary d-block">Verifikasi bayar &amp; tugaskan mitra.</small>
+                </div>
+                <span id="queueCountPill" class="badge text-bg-warning">0 Antrean</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                  <thead>
+                    <tr>
+                      <th>Kode</th>
+                      <th>Klien</th>
+                      <th>Layanan</th>
+                      <th>Bayar</th>
+                      <th>Jadwal</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pendingQueueBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Daftar Sesi -->
+            <div class="card">
+              <div class="card-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                <div>
+                  <h6 class="card-title mb-0 fw-bold">Daftar Semua Sesi</h6>
+                  <small class="text-body-secondary d-block">Atur status, mitra, &amp; link Google Meet.</small>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <input type="search" id="searchActiveJob" class="form-control form-control-sm" style="width: 190px;" placeholder="Cari kode / klien / mitra..." />
+                  <select id="filterActiveService" class="form-select form-select-sm" style="width: 165px;">
+                    <option value="ALL">Semua Layanan</option>
+                    <option value="temancerita">Teman Cerita</option>
+                    <option value="temanberbagi">Teman Berbagi</option>
+                    <option value="konsultasi_t1">Konsultasi T1</option>
+                    <option value="konsultasi_t2">Konsultasi T2</option>
+                    <option value="konsultasi_t3">Konsultasi T3</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                  <thead>
+                    <tr>
+                      <th>Klien</th>
+                      <th>Layanan</th>
+                      <th>Mitra</th>
+                      <th>Jadwal</th>
+                      <th>Link G-Meet</th>
+                      <th>Status</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="activeJobsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 2: JADWAL & MITRA ==================== -->
+          <section id="tabView-schedule" class="d-none">
+            <div class="card mb-3">
+              <div class="card-header d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                <div>
+                  <h6 class="card-title mb-0 fw-bold">Matriks Jadwal (Maks. 4 Sesi/Hari)</h6>
+                  <small class="text-body-secondary d-block">Slot 13:00 – 20:00 WIB.</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <label for="scheduleMatrixDate" class="small fw-semibold mb-0">Tanggal:</label>
+                  <input type="date" id="scheduleMatrixDate" class="form-control form-control-sm" style="width: auto;" />
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-bordered mb-0">
+                  <thead>
+                    <tr>
+                      <th style="min-width: 180px;">Mitra &amp; Beban</th>
+                      <th class="text-center">13:00</th>
+                      <th class="text-center">14:00</th>
+                      <th class="text-center">15:00</th>
+                      <th class="text-center">16:00</th>
+                      <th class="text-center">17:00</th>
+                      <th class="text-center">18:00</th>
+                      <th class="text-center">19:00</th>
+                      <th class="text-center">20:00</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scheduleMatrixBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">
+              <h6 class="fw-bold mb-0">Direktori Mitra</h6>
+              <div class="d-flex flex-wrap gap-2">
+                <select id="filterDirTier" class="form-select form-select-sm" style="width: 185px;">
+                  <option value="ALL">Semua Kategori</option>
+                  <option value="temancerita">Teman Cerita (60%)</option>
+                  <option value="temanberbagi">Teman Berbagi (65%)</option>
+                  <option value="konsultasi_t1">Konsultasi T1 (70%)</option>
+                  <option value="konsultasi_t2">Konsultasi T2 (70%)</option>
+                  <option value="konsultasi_t3">Konsultasi T3 (70%)</option>
+                </select>
+                <button type="button" id="btnDirAddPartner" class="btn btn-sm btn-loka-navy">
+                  <i class="bi bi-plus-lg me-1"></i>Tambah Mitra
+                </button>
+              </div>
+            </div>
+            <div id="partnerDirectoryGrid" class="row g-3"></div>
+          </section>
+
+          <!-- ==================== TAB 3: REKAP INSENTIF ==================== -->
+          <section id="tabView-payout" class="d-none">
+            <div class="card">
+              <div class="card-header d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                <div>
+                  <h6 class="card-title mb-0 fw-bold">Rekap Insentif (Pencairan Jumat)</h6>
+                  <small class="text-body-secondary d-block">Otomatis hitung bagi hasil &amp; PPh 21 (2,5%).</small>
+                </div>
+                <button type="button" id="btnExportCsv" class="btn btn-sm btn-loka-amber">
+                  <i class="bi bi-download me-1"></i>Unduh CSV
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                  <thead>
+                    <tr>
+                      <th>Mitra &amp; Rekening</th>
+                      <th>Kategori</th>
+                      <th class="text-center">Valid</th>
+                      <th class="text-end">GMV</th>
+                      <th class="text-end">Hak Kotor</th>
+                      <th class="text-end">PPh 21</th>
+                      <th class="text-end">Net Mitra</th>
+                      <th class="text-end">LOKA</th>
+                      <th>Status</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="payoutTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 4: WA & KODE MERAH ==================== -->
+          <section id="tabView-wa" class="d-none">
+            <div class="row g-3">
+              <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                  <div class="card-header">
+                    <h6 class="card-title mb-0 fw-bold">Generator Pesan WhatsApp</h6>
+                    <small class="text-body-secondary d-block">Pilih sesi &amp; template pesan cepat.</small>
+                  </div>
+                  <div class="card-body">
+                    <div class="row g-2 mb-3">
+                      <div class="col-12 col-sm-6">
+                        <label for="waGenSessionSelect" class="form-label small fw-semibold">Sesi</label>
+                        <select id="waGenSessionSelect" class="form-select form-select-sm"></select>
+                      </div>
+                      <div class="col-12 col-sm-6">
+                        <label for="waGenTemplateSelect" class="form-label small fw-semibold">Template</label>
+                        <select id="waGenTemplateSelect" class="form-select form-select-sm">
+                          <option value="konfirmasi">1. Konfirmasi Jadwal</option>
+                          <option value="reminder">2. Pengingat H-15 Menit</option>
+                          <option value="linkmeet">3. Link Google Meet</option>
+                          <option value="upsell">4. Lanjut Konsultasi</option>
+                        </select>
+                      </div>
+                    </div>
+                    <textarea id="waGenOutput" rows="8" class="form-control form-control-sm mb-3" readonly></textarea>
+                    <div class="d-flex flex-wrap gap-2">
+                      <button type="button" id="btnCopyWa" class="btn btn-sm btn-loka-navy">
+                        <i class="bi bi-clipboard me-1"></i>Salin Teks
+                      </button>
+                      <a id="waGenOpenLink" href="https://wa.me/6285742015477" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">
+                        <i class="bi bi-whatsapp me-1"></i>Kirim via WA
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-lg-5">
+                <div class="card border-danger h-100">
+                  <div class="card-header bg-danger-subtle text-danger-emphasis">
+                    <h6 class="card-title mb-0 fw-bold">Protokol Kode Merah (Darurat)</h6>
+                  </div>
+                  <div class="card-body">
+                    <div class="alert alert-danger py-2 px-3 small mb-3">
+                      <strong>Respon &lt; 5 Menit:</strong>
+                      <ul class="mb-0 ps-3 mt-1">
+                        <li>Hubungi <strong>SEJIWA 119 ext. 8</strong></li>
+                        <li>Eskalasi ke Psikolog SIPP / IGD terdekat</li>
+                      </ul>
+                    </div>
+                    <div id="redFlagListContainer"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer small text-body-secondary d-flex justify-content-between">
+      <span><strong>LOKA Admin</strong> &bull; PT Antik Jaya Putra</span>
+      <span class="d-none d-sm-inline">AdminLTE v4</span>
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT MITRA ==================== -->
+  <div class="modal fade" id="partnerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 id="partnerModalTitle" class="modal-title fw-bold">Tambah Mitra</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <form id="partnerForm">
+          <div class="modal-body">
+            <input type="hidden" id="editPartnerId" />
+            <div class="row g-3">
+              <div class="col-12 col-sm-7">
+                <label class="form-label small fw-semibold">Nama &amp; Gelar *</label>
+                <input type="text" id="partnerName" class="form-control form-control-sm" required placeholder="Nadia Putri, S.Psi." />
+              </div>
+              <div class="col-12 col-sm-5">
+                <label class="form-label small fw-semibold">Status *</label>
+                <select id="partnerStatus" class="form-select form-select-sm">
+                  <option value="Aktif">Aktif</option>
+                  <option value="Cuti">Cuti</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Kategori &amp; Bagi Hasil *</label>
+                <select id="partnerCategoryKey" class="form-select form-select-sm">
+                  <option value="temancerita">Teman Cerita (60%)</option>
+                  <option value="temanberbagi">Teman Berbagi (65%)</option>
+                  <option value="konsultasi_t1">Konsultasi T1 (70%)</option>
+                  <option value="konsultasi_t2">Konsultasi T2 (70%)</option>
+                  <option value="konsultasi_t3">Konsultasi T3 (70%)</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">No. STR / SIPP</label>
+                <input type="text" id="partnerLicense" class="form-control form-control-sm" placeholder="Wajib untuk Konsultasi" />
+              </div>
+              <div class="col-12 col-sm-4">
+                <label class="form-label small fw-semibold">WhatsApp *</label>
+                <input type="text" id="partnerWa" class="form-control form-control-sm" required placeholder="0812xxxxxxxx" />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">Bank *</label>
+                <select id="partnerBank" class="form-select form-select-sm">
+                  <option value="BCA">BCA</option>
+                  <option value="BRI">BRI</option>
+                  <option value="Mandiri">Mandiri</option>
+                  <option value="BNI">BNI</option>
+                  <option value="BSI">BSI</option>
+                  <option value="SeaBank">SeaBank</option>
+                  <option value="Bank Lainnya">Bank Lainnya</option>
+                </select>
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">No. Rekening *</label>
+                <input type="text" id="partnerAccNumber" class="form-control form-control-sm" required placeholder="1234567890" />
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Nama Pemilik Rekening *</label>
+                <input type="text" id="partnerAccName" class="form-control form-control-sm" required placeholder="Sesuai buku tabungan" />
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Spesialisasi Topik</label>
+                <div id="partnerTopicsCheckboxes" class="row g-2 p-2 rounded bg-body-tertiary border mx-0 small">
+                  <label class="col-6"><input type="checkbox" value="Kehidupan pribadi" checked /> Kehidupan pribadi</label>
+                  <label class="col-6"><input type="checkbox" value="Quarter life crisis" /> Quarter life crisis</label>
+                  <label class="col-6"><input type="checkbox" value="Karier & pekerjaan" /> Karier &amp; kerja</label>
+                  <label class="col-6"><input type="checkbox" value="Pendidikan & kuliah" /> Pendidikan</label>
+                  <label class="col-6"><input type="checkbox" value="Keluarga & relasi" /> Keluarga &amp; relasi</label>
+                  <label class="col-6"><input type="checkbox" value="Bisnis & usaha" /> Bisnis &amp; usaha</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-sm btn-loka-navy">Simpan Mitra</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INPUT / EDIT SESI ==================== -->
+  <div class="modal fade" id="sessionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 id="sessionModalTitle" class="modal-title fw-bold">Job / Sesi Baru</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <form id="sessionForm">
+          <div class="modal-body">
+            <input type="hidden" id="editSessionInternalId" />
+            <div class="row g-3">
+              <div class="col-12 col-sm-4">
+                <label class="form-label small fw-semibold">Kode Sesi *</label>
+                <input type="text" id="sessCode" class="form-control form-control-sm font-monospace fw-bold text-uppercase" required />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">Panggilan Klien *</label>
+                <input type="text" id="sessNickname" class="form-control form-control-sm" required placeholder="Rina" />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">Nama / Inisial *</label>
+                <input type="text" id="sessFullName" class="form-control form-control-sm" required placeholder="Rina A." />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">Gender *</label>
+                <select id="sessGender" class="form-select form-select-sm">
+                  <option value="Perempuan">Perempuan</option>
+                  <option value="Laki-laki">Laki-laki</option>
+                </select>
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">WA Klien *</label>
+                <input type="text" id="sessUserWa" class="form-control form-control-sm" required placeholder="0812xxxxxxxx" />
+              </div>
+              <div class="col-12 col-sm-4">
+                <label class="form-label small fw-semibold">Kota</label>
+                <input type="text" id="sessCity" class="form-control form-control-sm" placeholder="Yogyakarta" />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">Tanggal *</label>
+                <input type="date" id="sessDate" class="form-control form-control-sm" required />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">Jam (WIB) *</label>
+                <select id="sessTime" class="form-select form-select-sm">
+                  <option value="13:00">13:00 WIB</option>
+                  <option value="14:00">14:00 WIB</option>
+                  <option value="15:00">15:00 WIB</option>
+                  <option value="16:00">16:00 WIB</option>
+                  <option value="17:00">17:00 WIB</option>
+                  <option value="18:00">18:00 WIB</option>
+                  <option value="19:00" selected>19:00 WIB</option>
+                  <option value="20:00">20:00 WIB</option>
+                  <option value="Di Luar Sesi">Jadwal Khusus</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-4">
+                <label class="form-label small fw-semibold">Mode *</label>
+                <select id="sessMode" class="form-select form-select-sm">
+                  <option value="G-Meet Off Cam">G-Meet Off Cam</option>
+                  <option value="G-Meet On Cam">G-Meet On Cam</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Layanan LOKA *</label>
+                <select id="sessServiceKey" class="form-select form-select-sm fw-semibold">
+                  <option value="temancerita">Teman Cerita (Rp39.000 — 60%)</option>
+                  <option value="temanberbagi">Teman Berbagi (Rp69.000 — 65%)</option>
+                  <option value="konsultasi_t1">Konsultasi T1 (Rp100.000 — 70%)</option>
+                  <option value="konsultasi_t2">Konsultasi T2 (Rp250.000 — 70%)</option>
+                  <option value="konsultasi_t3">Konsultasi T3 (Rp350.000 — 70%)</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Topik *</label>
+                <select id="sessTopic" class="form-select form-select-sm">
+                  <option value="Kehidupan pribadi">Kehidupan pribadi</option>
+                  <option value="Quarter life crisis">Quarter life crisis</option>
+                  <option value="Karier & pekerjaan">Karier &amp; pekerjaan</option>
+                  <option value="Pendidikan & kuliah">Pendidikan &amp; kuliah</option>
+                  <option value="Keluarga & relasi">Keluarga &amp; relasi</option>
+                  <option value="Bisnis & usaha">Bisnis &amp; usaha</option>
+                </select>
+              </div>
+
+              <div class="col-12">
+                <div class="p-3 rounded bg-body-tertiary border">
+                  <label class="form-label small fw-bold mb-1">Tugaskan Mitra</label>
+                  <select id="sessMitraId" class="form-select form-select-sm mb-1"></select>
+                  <div id="sessPartnerHelper" class="small text-body-secondary"></div>
+                  <div id="sessFatigueGuardBox" class="alert alert-danger py-2 px-3 mt-2 mb-0 small d-none">
+                    <span id="sessFatigueGuardText"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">Bayar</label>
+                <select id="sessPayMethod" class="form-select form-select-sm">
+                  <option value="QRIS">QRIS (0,7%)</option>
+                  <option value="Transfer Bank">Transfer (0%)</option>
+                </select>
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small fw-semibold">Status Bayar</label>
+                <select id="sessPayStatus" class="form-select form-select-sm">
+                  <option value="Lunas">Lunas</option>
+                  <option value="Menunggu Verifikasi">Menunggu</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-4">
+                <label class="form-label small fw-semibold">Status Sesi</label>
+                <select id="sessStatus" class="form-select form-select-sm fw-semibold">
+                  <option value="Antrean Verifikasi">Antrean Verifikasi</option>
+                  <option value="Terjadwal">Terjadwal</option>
+                  <option value="Berlangsung">Berlangsung</option>
+                  <option value="Selesai (Logbook OK)">Selesai (Logbook OK)</option>
+                  <option value="Batal <3 Jam (Mitra 50%)">Batal &lt;3 Jam (Mitra 50%)</option>
+                  <option value="User No-Show (Mitra 100%)">User No-Show (Mitra 100%)</option>
+                  <option value="Kode Merah (Red Flag)">Kode Merah (Red Flag)</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Link Google Meet</label>
+                <input type="url" id="sessMeetLink" class="form-control form-control-sm font-monospace" placeholder="https://meet.google.com/..." />
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Catatan Singkat</label>
+                <input type="text" id="sessUserNote" class="form-control form-control-sm" placeholder="Opsional" />
+              </div>
+              <div class="col-12">
+                <div id="sessFinancialPreview" class="row g-2 p-2 rounded bg-body-tertiary border mx-0 small"></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-sm btn-loka-navy">Simpan Sesi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SLIP INSENTIF ==================== -->
+  <div class="modal fade" id="slipModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Slip Insentif Mitra</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div id="slipModalBody" class="modal-body"></div>
+        <div class="modal-footer">
+          <button type="button" id="btnCopySlip" class="btn btn-sm btn-outline-primary">Salin Slip</button>
+          <a id="slipWaSendLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">Kirim WA Mitra</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KONFIRMASI ==================== -->
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 id="confirmDialogTitle" class="modal-title fw-bold">Konfirmasi</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <p id="confirmDialogMessage" class="small mb-0"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="button" id="confirmDialogActionBtn" class="btn btn-sm btn-danger">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GOOGLE SHEET & DRIVE ==================== -->
+  <div class="modal fade" id="cloudModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title fw-bold">Database Google Sheet &amp; Drive</h5>
+            <small class="text-body-secondary">Data tersimpan otomatis di Google Sheet &amp; Google Drive.</small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="cloudWebhookInput" class="form-label small fw-bold">URL Web App Google Apps Script</label>
+            <input type="url" id="cloudWebhookInput" class="form-control form-control-sm font-monospace"
+              placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+            <div class="form-text">
+              Jika sudah diatur di Environment Variable Vercel (<code>GAS_WEBHOOK_URL</code>), kolom ini boleh dikosongkan.
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <button type="button" id="btnSaveCloudUrl" class="btn btn-sm btn-loka-navy">Simpan &amp; Sinkronkan</button>
+            <button type="button" id="btnPullFromCloudModal" class="btn btn-sm btn-outline-primary">Ambil Data Terbaru</button>
+            <button type="button" id="btnDisconnectCloud" class="btn btn-sm btn-outline-danger">Putuskan</button>
+          </div>
+
+          <div class="p-3 rounded bg-body-tertiary border small">
+            <div class="fw-bold mb-1">Cara Pasang (Sekali Saja):</div>
+            <ol class="mb-0 ps-3">
+              <li>Buka <strong>script.google.com</strong> &rarr; Project Baru.</li>
+              <li>Salin kode dari file <code>google-apps-script/Code.gs</code> di project ini.</li>
+              <li>Klik <strong>Deploy &rarr; New Deployment &rarr; Web App</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>).</li>
+              <li>Tempel URL Web App ke kolom di atas atau ke Vercel Environment Variable <code>GAS_WEBHOOK_URL</code>.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: Bootstrap 5, AdminLTE v4, LOKA App -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="/assets/adminlte/adminlte.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

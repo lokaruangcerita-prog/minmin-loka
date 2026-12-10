@@ -1,0 +1,13 @@
+# Environment & Secrets (JANGAN di-upload ke GitHub)
+.env
+.env.local
+.env.*.local
+
+# Dependencies & Build
+node_modules/
+.vercel/
+
+# File backup & arsip lokal
+Backup_*.json
+admin-lte-v4.10.5/
+LOKA Admin Command Center*.html

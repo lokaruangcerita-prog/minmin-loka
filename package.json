@@ -1,0 +1,10 @@
+{
+  "name": "loka-admin-command-center",
+  "version": "2.0.0",
+  "private": true,
+  "description": "LOKA Admin Command Center — PT Antik Jaya Putra (AdminLTE v4 + Google Sheet & Drive Sync)",
+  "scripts": {
+    "dev": "npx serve public -l 3000",
+    "start": "npx serve public -l 3000"
+  }
+}

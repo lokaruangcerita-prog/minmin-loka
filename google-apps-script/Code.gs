@@ -13,9 +13,14 @@
 
 var FOLDER_NAME = "LOKA_Admin_Command_Center_PT_Antik_Jaya_Putra";
 var JSON_FILE_NAME = "LOKA_Admin_Command_Center_DB.json";
+var LOGBOOK_JSON_FILE_NAME = "LOKA_Logbook_DB.json";
 var SHEET_FILE_NAME = "LOKA_Admin_Database";
 
 function doGet(e) {
+  var type = e && e.parameter && e.parameter.type ? e.parameter.type : "";
+  if (type === "logbook") {
+    return readLogbookFromDrive();
+  }
   return readDatabaseFromDrive();
 }
 
@@ -24,6 +29,12 @@ function doPost(e) {
     var payload = JSON.parse(e.postData.contents);
     if (payload.action === "pull") {
       return readDatabaseFromDrive();
+    }
+    if (payload.action === "pull_logbook") {
+      return readLogbookFromDrive();
+    }
+    if (payload.action === "append_logbook") {
+      return appendLogbookEntry(payload);
     }
 
     var state = payload.state || { partners: [], sessions: [] };
@@ -205,4 +216,124 @@ function jsonResponse(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ==================== LOGBOOK PENDAMPING (PORTAL MITRA) ====================
+function readLogbookFromDrive() {
+  try {
+    var folders = DriveApp.getFoldersByName(FOLDER_NAME);
+    if (!folders.hasNext()) {
+      return jsonResponse({ status: "empty", logbooks: {} });
+    }
+    var folder = folders.next();
+    var files = folder.getFilesByName(LOGBOOK_JSON_FILE_NAME);
+    if (!files.hasNext()) {
+      return jsonResponse({ status: "empty", logbooks: {} });
+    }
+    var content = files.next().getBlob().getDataAsString();
+    var sheetFiles = folder.getFilesByName(SHEET_FILE_NAME);
+    var sheetUrl = sheetFiles.hasNext() ? sheetFiles.next().getUrl() : "";
+
+    return jsonResponse({
+      status: "success",
+      logbooks: JSON.parse(content),
+      sheetUrl: sheetUrl
+    });
+  } catch (err) {
+    return jsonResponse({ status: "error", message: err.toString() });
+  }
+}
+
+function appendLogbookEntry(payload) {
+  var folder = getOrCreateFolder(FOLDER_NAME);
+  var files = folder.getFilesByName(LOGBOOK_JSON_FILE_NAME);
+  var store = {};
+  if (files.hasNext()) {
+    try {
+      store = JSON.parse(files.next().getBlob().getDataAsString()) || {};
+    } catch (e) {
+      store = {};
+    }
+  }
+
+  var code = String(payload.kode_logbook || "").toUpperCase().trim();
+  if (!code) {
+    return jsonResponse({ status: "error", message: "Kode logbook kosong." });
+  }
+
+  var nowIso = new Date().toISOString();
+  if (!store[code]) {
+    store[code] = {
+      code: code,
+      clientInitial: payload.inisial_user || "",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      sessions: []
+    };
+  }
+
+  var group = store[code];
+  group.clientInitial = payload.inisial_user || group.clientInitial;
+  group.updatedAt = nowIso;
+
+  var entry = {
+    entryId: payload.entryId || ("LOG-" + new Date().getTime()),
+    sessionNumber: payload.sesi_ke || (group.sessions.length + 1),
+    partnerName: payload.nama_mitra || "",
+    serviceTier: payload.lini_layanan || "",
+    clientInitial: group.clientInitial,
+    date: payload.tanggal_sesi || "",
+    slot: payload.slot_jam || "",
+    mode: payload.mode_sesi || "",
+    topic: payload.kategori_topik || "",
+    duration: payload.durasi || "",
+    safetyStatus: payload.status_keamanan || "",
+    notes: payload.ringkasan_sesi || "",
+    recordedAt: nowIso,
+    gdriveSynced: true
+  };
+  group.sessions.push(entry);
+
+  // Simpan JSON Logbook ke Google Drive
+  var jsonStr = JSON.stringify(store, null, 2);
+  var existingJson = folder.getFilesByName(LOGBOOK_JSON_FILE_NAME);
+  if (existingJson.hasNext()) {
+    existingJson.next().setContent(jsonStr);
+  } else {
+    folder.createFile(LOGBOOK_JSON_FILE_NAME, jsonStr, MimeType.PLAIN_TEXT);
+  }
+
+  // Sinkronkan ke tab "Logbook" di Google Sheet LOKA_Admin_Database
+  var ss = getOrCreateSpreadsheet(folder, SHEET_FILE_NAME);
+  var logRows = [["Kode", "Sesi Ke", "Inisial", "Mitra", "Layanan", "Tanggal", "Slot Jam", "Mode", "Topik", "Durasi", "Keamanan", "Ringkasan"]];
+  var codes = Object.keys(store);
+  for (var i = 0; i < codes.length; i++) {
+    var g = store[codes[i]];
+    var sessList = g.sessions || [];
+    for (var j = 0; j < sessList.length; j++) {
+      var s = sessList[j];
+      logRows.push([
+        g.code || "",
+        s.sessionNumber || (j + 1),
+        g.clientInitial || s.clientInitial || "",
+        s.partnerName || "",
+        s.serviceTier || "",
+        s.date || "",
+        s.slot || "",
+        s.mode || "",
+        s.topic || "",
+        s.duration || "",
+        s.safetyStatus || "",
+        s.notes || ""
+      ]);
+    }
+  }
+  writeSheetTab(ss, "Logbook", logRows);
+
+  return jsonResponse({
+    status: "success",
+    savedAt: nowIso,
+    sheetUrl: ss.getUrl(),
+    logbooks: store
+  });
 }

@@ -53,6 +53,7 @@ export function showToast(title, message, tone = 'primary') {
 export function updateCloudStatusUI(status) {
   const badge = document.getElementById('sidebarCloudBadge');
   const pullBtn = document.getElementById('btnPullCloud');
+  const pushBtn = document.getElementById('btnPushCloud');
   const openSheetBtn = document.getElementById('btnOpenGoogleSheet');
   const sheetUrl = getSheetUrl();
 
@@ -71,6 +72,7 @@ export function updateCloudStatusUI(status) {
     badge.className = 'badge text-bg-success';
     badge.textContent = 'Terhubung';
     pullBtn?.classList.remove('d-none');
+    pushBtn?.classList.remove('d-none');
   } else if (status === 'syncing') {
     badge.className = 'badge text-bg-info';
     badge.textContent = 'Menyimpan...';
@@ -78,10 +80,12 @@ export function updateCloudStatusUI(status) {
     badge.className = 'badge text-bg-danger';
     badge.textContent = 'Cek Koneksi';
     pullBtn?.classList.remove('d-none');
+    pushBtn?.classList.remove('d-none');
   } else {
     badge.className = 'badge text-bg-warning';
     badge.textContent = 'Lokal';
     pullBtn?.classList.add('d-none');
+    pushBtn?.classList.add('d-none');
   }
 }
 

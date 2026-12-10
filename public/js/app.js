@@ -441,6 +441,12 @@ function bindEvents() {
     });
   });
 
+  document.getElementById('btnPushCloud')?.addEventListener('click', () => {
+    syncWithCloud('push', updateCloudStatusUI, showToast).then((res) => {
+      if (res?.ok) refreshAllViews();
+    });
+  });
+
   document.getElementById('btnPullCloud')?.addEventListener('click', () => {
     syncWithCloud('pull', updateCloudStatusUI, showToast).then((res) => {
       if (res?.pulled) refreshAllViews();

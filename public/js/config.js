@@ -87,4 +87,5 @@ export const TAB_TITLES = {
   schedule: 'Jadwal & Mitra',
   payout: 'Rekap Insentif',
   wa: 'WA & Kode Merah',
+  settings: 'Pengaturan',
 };

@@ -129,48 +129,20 @@
                 <i class="nav-icon bi bi-whatsapp me-2"></i>WA &amp; Darurat
               </a>
             </li>
+
+            <li class="nav-item">
+              <a href="#" id="navBtn-settings" class="nav-link d-flex align-items-center justify-content-between">
+                <span><i class="nav-icon bi bi-gear me-2"></i>Pengaturan</span>
+                <span id="sidebarCloudBadge" class="badge text-bg-warning">Lokal</span>
+              </a>
+            </li>
           </ul>
         </nav>
 
-        <!-- Pengaturan Cloud (Google Sheet & Drive) -->
+        <!-- Footer SOP di Sidebar -->
         <div class="p-2 mt-3 border-top border-white border-opacity-10">
-          <div class="d-flex align-items-center justify-content-between mb-2 px-1">
-            <small class="text-white-50 fw-bold text-uppercase" style="font-size: 0.68rem;">Database Cloud</small>
-            <span id="sidebarCloudBadge" class="badge text-bg-warning">Lokal</span>
-          </div>
-
-          <button type="button" id="btnOpenCloudModal" class="btn btn-sm btn-loka-amber w-100 mb-2">
-            <i class="bi bi-cloud-check me-1"></i>Sheet &amp; Drive
-          </button>
-
-          <a id="btnOpenGoogleSheet" href="#" target="_blank" rel="noopener noreferrer"
-            class="btn btn-sm btn-outline-light w-100 mb-2 d-none">
-            <i class="bi bi-file-earmark-spreadsheet me-1"></i>Buka Google Sheet
-          </a>
-
-          <button type="button" id="btnPushCloud" class="btn btn-sm btn-outline-light w-100 mb-2 d-none">
-            <i class="bi bi-cloud-arrow-up me-1"></i>Kirim ke Sheet &amp; Drive
-          </button>
-
-          <button type="button" id="btnPullCloud" class="btn btn-sm btn-outline-light w-100 mb-2 d-none">
-            <i class="bi bi-arrow-clockwise me-1"></i>Muat Data Cloud
-          </button>
-
-          <div class="row g-1">
-            <div class="col-6">
-              <button type="button" id="btnExportJson" class="btn btn-sm btn-outline-light w-100" style="font-size: 0.72rem;">
-                Backup
-              </button>
-            </div>
-            <div class="col-6">
-              <button type="button" id="btnRestoreJson" class="btn btn-sm btn-outline-light w-100" style="font-size: 0.72rem;">
-                Restore
-              </button>
-            </div>
-          </div>
-
-          <div class="mt-3 px-1 text-white-50" style="font-size: 0.7rem;">
-            <div>SOP-LOKA-ADMIN-01</div>
+          <div class="px-1 text-white-50" style="font-size: 0.72rem;">
+            <div class="fw-semibold text-white-50">SOP-LOKA-ADMIN-01</div>
             <div>Jam Layanan: 13.00 – 21.00 WIB</div>
           </div>
         </div>
@@ -457,6 +429,84 @@
             </div>
           </section>
 
+          <!-- ==================== TAB 5: PENGATURAN ==================== -->
+          <section id="tabView-settings" class="d-none">
+            <div class="row g-3">
+              <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                  <div class="card-header d-flex align-items-center justify-content-between">
+                    <div>
+                      <h6 class="card-title mb-0 fw-bold">Database Google Sheet &amp; Drive</h6>
+                      <small class="text-body-secondary d-block">Simpan otomatis data mitra, sesi, &amp; insentif ke cloud.</small>
+                    </div>
+                    <span id="settingsCloudBadge" class="badge text-bg-warning">Lokal</span>
+                  </div>
+                  <div class="card-body">
+                    <div class="mb-3">
+                      <label for="cloudWebhookInput" class="form-label small fw-bold">URL Web App Google Apps Script</label>
+                      <input type="url" id="cloudWebhookInput" class="form-control form-control-sm font-monospace"
+                        placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+                      <div class="form-text">
+                        Jika sudah diatur di Environment Variable Netlify (<code>GAS_WEBHOOK_URL</code>), kolom ini boleh dikosongkan.
+                      </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                      <button type="button" id="btnSaveCloudUrl" class="btn btn-sm btn-loka-navy">
+                        <i class="bi bi-check-lg me-1"></i>Simpan &amp; Sinkronkan
+                      </button>
+                      <a id="btnOpenGoogleSheet" href="#" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-sm btn-success d-none">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Buka Google Sheet
+                      </a>
+                      <button type="button" id="btnPushCloud" class="btn btn-sm btn-loka-amber d-none">
+                        <i class="bi bi-cloud-arrow-up me-1"></i>Kirim ke Sheet &amp; Drive
+                      </button>
+                      <button type="button" id="btnPullCloud" class="btn btn-sm btn-outline-primary d-none">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Muat Data Cloud
+                      </button>
+                      <button type="button" id="btnDisconnectCloud" class="btn btn-sm btn-outline-danger">
+                        Putuskan
+                      </button>
+                    </div>
+
+                    <div class="p-3 rounded bg-body-tertiary border small">
+                      <div class="fw-bold mb-1">Cara Pasang (Sekali Saja):</div>
+                      <ol class="mb-0 ps-3">
+                        <li>Buka <strong>script.google.com</strong> &rarr; Project Baru.</li>
+                        <li>Salin kode dari <code>google-apps-script/Code.gs</code>.</li>
+                        <li>Klik <strong>Deploy &rarr; New Deployment &rarr; Web App</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>).</li>
+                        <li>Tempel URL ke kolom di atas atau ke Netlify Environment Variable <code>GAS_WEBHOOK_URL</code>.</li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-lg-5">
+                <div class="card h-100">
+                  <div class="card-header">
+                    <h6 class="card-title mb-0 fw-bold">Cadangan Data (JSON)</h6>
+                    <small class="text-body-secondary d-block">Unduh atau pulihkan data secara manual.</small>
+                  </div>
+                  <div class="card-body d-flex flex-column justify-content-between gap-3">
+                    <p class="small text-body-secondary mb-0">
+                      Gunakan fitur ini untuk menyimpan salinan database ke perangkat Windows/HP atau memulihkan data dari file JSON cadangan.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                      <button type="button" id="btnExportJson" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-download me-1"></i>Backup JSON
+                      </button>
+                      <button type="button" id="btnRestoreJson" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-upload me-1"></i>Restore JSON
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
         </div>
       </div>
     </main>
@@ -722,47 +772,6 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
           <button type="button" id="confirmDialogActionBtn" class="btn btn-sm btn-danger">Hapus</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: GOOGLE SHEET & DRIVE ==================== -->
-  <div class="modal fade" id="cloudModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content">
-        <div class="modal-header">
-          <div>
-            <h5 class="modal-title fw-bold">Database Google Sheet &amp; Drive</h5>
-            <small class="text-body-secondary">Data tersimpan otomatis di Google Sheet &amp; Google Drive.</small>
-          </div>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label for="cloudWebhookInput" class="form-label small fw-bold">URL Web App Google Apps Script</label>
-            <input type="url" id="cloudWebhookInput" class="form-control form-control-sm font-monospace"
-              placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
-            <div class="form-text">
-              Jika sudah diatur di Environment Variable Netlify (<code>GAS_WEBHOOK_URL</code>), kolom ini boleh dikosongkan.
-            </div>
-          </div>
-
-          <div class="d-flex flex-wrap gap-2 mb-4">
-            <button type="button" id="btnSaveCloudUrl" class="btn btn-sm btn-loka-navy">Simpan &amp; Sinkronkan</button>
-            <button type="button" id="btnPullFromCloudModal" class="btn btn-sm btn-outline-primary">Ambil Data Terbaru</button>
-            <button type="button" id="btnDisconnectCloud" class="btn btn-sm btn-outline-danger">Putuskan</button>
-          </div>
-
-          <div class="p-3 rounded bg-body-tertiary border small">
-            <div class="fw-bold mb-1">Cara Pasang (Sekali Saja):</div>
-            <ol class="mb-0 ps-3">
-              <li>Buka <strong>script.google.com</strong> &rarr; Project Baru.</li>
-              <li>Salin kode dari file <code>google-apps-script/Code.gs</code> di project ini.</li>
-              <li>Klik <strong>Deploy &rarr; New Deployment &rarr; Web App</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>).</li>
-              <li>Tempel URL Web App ke kolom di atas atau ke Netlify Environment Variable <code>GAS_WEBHOOK_URL</code>.</li>
-            </ol>
-          </div>
         </div>
       </div>
     </div>

@@ -51,7 +51,10 @@ export function showToast(title, message, tone = 'primary') {
 }
 
 export function updateCloudStatusUI(status) {
-  const badge = document.getElementById('sidebarCloudBadge');
+  const badges = [
+    document.getElementById('sidebarCloudBadge'),
+    document.getElementById('settingsCloudBadge'),
+  ].filter(Boolean);
   const pullBtn = document.getElementById('btnPullCloud');
   const pushBtn = document.getElementById('btnPushCloud');
   const openSheetBtn = document.getElementById('btnOpenGoogleSheet');
@@ -66,24 +69,25 @@ export function updateCloudStatusUI(status) {
     }
   }
 
-  if (!badge) return;
+  const applyBadge = (cls, text) => {
+    badges.forEach((b) => {
+      b.className = cls;
+      b.textContent = text;
+    });
+  };
 
   if (status === 'connected') {
-    badge.className = 'badge text-bg-success';
-    badge.textContent = 'Terhubung';
+    applyBadge('badge text-bg-success', 'Terhubung');
     pullBtn?.classList.remove('d-none');
     pushBtn?.classList.remove('d-none');
   } else if (status === 'syncing') {
-    badge.className = 'badge text-bg-info';
-    badge.textContent = 'Menyimpan...';
+    applyBadge('badge text-bg-info', 'Menyimpan...');
   } else if (status === 'error') {
-    badge.className = 'badge text-bg-danger';
-    badge.textContent = 'Cek Koneksi';
+    applyBadge('badge text-bg-danger', 'Cek Koneksi');
     pullBtn?.classList.remove('d-none');
     pushBtn?.classList.remove('d-none');
   } else {
-    badge.className = 'badge text-bg-warning';
-    badge.textContent = 'Lokal';
+    applyBadge('badge text-bg-warning', 'Lokal');
     pullBtn?.classList.add('d-none');
     pushBtn?.classList.add('d-none');
   }

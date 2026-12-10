@@ -44,12 +44,17 @@ function persistAndSync(silentCloud = true) {
 
 // ==================== TAB NAVIGATION ====================
 function switchTab(tabKey) {
-  ['ops', 'schedule', 'payout', 'wa'].forEach((key) => {
+  ['ops', 'schedule', 'payout', 'wa', 'settings'].forEach((key) => {
     const view = document.getElementById(`tabView-${key}`);
     const navBtn = document.getElementById(`navBtn-${key}`);
     if (view) view.classList.toggle('d-none', key !== tabKey);
     if (navBtn) navBtn.classList.toggle('active', key === tabKey);
   });
+
+  if (tabKey === 'settings') {
+    const input = document.getElementById('cloudWebhookInput');
+    if (input) input.value = getCloudUrl();
+  }
 
   const titleEl = document.getElementById('topbarPageTitle');
   if (titleEl && TAB_TITLES[tabKey]) titleEl.textContent = TAB_TITLES[tabKey];
@@ -372,7 +377,7 @@ function exportPayoutCsv() {
 // ==================== EVENT WIRING ====================
 function bindEvents() {
   // Navigasi tab sidebar
-  ['ops', 'schedule', 'payout', 'wa'].forEach((key) => {
+  ['ops', 'schedule', 'payout', 'wa', 'settings'].forEach((key) => {
     document.getElementById(`navBtn-${key}`)?.addEventListener('click', (e) => {
       e.preventDefault();
       switchTab(key);
@@ -416,13 +421,8 @@ function bindEvents() {
   });
   document.getElementById('btnExportCsv')?.addEventListener('click', exportPayoutCsv);
 
-  // Cloud Sync (Google Sheet & Drive)
-  const openCloudModal = () => {
-    document.getElementById('cloudWebhookInput').value = getCloudUrl();
-    getModal('cloudModal')?.show();
-  };
-  document.getElementById('btnOpenCloudModal')?.addEventListener('click', openCloudModal);
-  document.getElementById('btnBannerCloud')?.addEventListener('click', openCloudModal);
+  // Cloud Sync (Google Sheet & Drive) di Tab Pengaturan
+  document.getElementById('btnBannerCloud')?.addEventListener('click', () => switchTab('settings'));
 
   document.getElementById('btnSaveCloudUrl')?.addEventListener('click', async () => {
     const url = document.getElementById('cloudWebhookInput').value.trim();
@@ -431,14 +431,7 @@ function bindEvents() {
       return;
     }
     localStorage.setItem(STORAGE_KEYS.CLOUD_URL, url);
-    getModal('cloudModal')?.hide();
     await syncWithCloud('push', updateCloudStatusUI, showToast);
-  });
-
-  document.getElementById('btnPullFromCloudModal')?.addEventListener('click', () => {
-    syncWithCloud('pull', updateCloudStatusUI, showToast).then((res) => {
-      if (res?.pulled) refreshAllViews();
-    });
   });
 
   document.getElementById('btnPushCloud')?.addEventListener('click', () => {
